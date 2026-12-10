@@ -1,6 +1,33 @@
-import React from 'react';
-import { Check, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
-import { timeAgo } from './Shared.jsx';
+import React, { useState } from 'react';
+import { Check, CheckCircle2, RotateCcw, Sparkles, ChevronDown, ChevronRight, Zap } from 'lucide-react';
+import { timeAgo, fmtDate } from './Shared.jsx';
+
+// What got done straight from the inbox ("Yes — do it now") since the last
+// review. Collapsed by default so it doesn't push the checklist down.
+function QuickDoneHistory({ items, lastReview }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="card" style={{ marginBottom: 18 }}>
+      <button className="btn btn-ghost btn-sm" style={{ marginLeft: -10 }} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+        <Zap size={13} /> Done in under 2 minutes {lastReview ? 'since last review' : 'so far'} ({items.length})
+      </button>
+      {open &&
+        (items.length === 0 ? (
+          <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 6 }}>
+            Nothing yet — inbox items you answer “Yes — do it now” will be listed here.
+          </div>
+        ) : (
+          items.map((a) => (
+            <div key={a.id} style={{ marginTop: 8 }}>
+              <div>{a.text}</div>
+              <div style={{ fontSize: 11, color: 'var(--ink-faint)', marginTop: 2 }}>Done {fmtDate(a.completedAt)}</div>
+            </div>
+          ))
+        ))}
+    </div>
+  );
+}
 
 // The classic three-phase weekly review: Get Clear, Get Current, Get
 // Creative. A few steps carry a live count pulled straight from the actual
@@ -16,7 +43,7 @@ const REVIEW_STEPS = [
   { id: 'newideas', phase: 'Get Creative', text: 'Capture any new ideas or commitments', hint: "Let your mind wander — anything else you're carrying that isn't captured yet?" },
 ];
 
-export default function ReviewView({ lastReview, reviewChecks, counts, onToggle, onCompleteReview }) {
+export default function ReviewView({ lastReview, reviewChecks, counts, quickDone = [], onToggle, onCompleteReview }) {
   const dynamicHint = (id) => {
     if (id === 'inboxzero') return counts.inbox === 0 ? 'Inbox is already at zero. Nice.' : `${counts.inbox} item${counts.inbox !== 1 ? 's' : ''} still waiting in your inbox.`;
     if (id === 'reviewwaiting') return counts.waiting === 0 ? "You're not waiting on anyone right now." : `${counts.waiting} thing${counts.waiting !== 1 ? 's' : ''} you're waiting on.`;
@@ -34,6 +61,8 @@ export default function ReviewView({ lastReview, reviewChecks, counts, onToggle,
         <div style={{ fontWeight: 600, fontSize: 14 }}>Last full review: {timeAgo(lastReview)}</div>
         <div style={{ fontSize: 12, color: 'var(--ink-soft)', marginTop: 2 }}>{checkedCount} of {REVIEW_STEPS.length} steps checked this time</div>
       </div>
+
+      <QuickDoneHistory items={quickDone} lastReview={lastReview} />
 
       {phases.map((phase) => (
         <div key={phase}>

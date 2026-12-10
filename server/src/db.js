@@ -81,6 +81,7 @@ function migrateActionsTable(db) {
   addColumnIfMissing(db, 'actions', 'parent_action_id', 'INTEGER REFERENCES actions(id) ON DELETE CASCADE');
   addColumnIfMissing(db, 'actions', 'notes', "TEXT NOT NULL DEFAULT ''");
   addColumnIfMissing(db, 'actions', 'due_date', 'TEXT');
+  addColumnIfMissing(db, 'actions', 'quick_done', 'INTEGER NOT NULL DEFAULT 0');
   db.exec('CREATE INDEX IF NOT EXISTS idx_actions_parent ON actions(parent_action_id)');
 }
 

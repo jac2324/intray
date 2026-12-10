@@ -75,11 +75,17 @@ module.exports = function actionsRouter(db) {
       due_date: due.value !== undefined ? due.value : existing.due_date,
     };
     if (status === 'done' && existing.status !== 'done') next.completed_at = Date.now();
-    if (status === 'next' && existing.status === 'done') next.completed_at = null;
+    // Undoing a completion reopens it as an ordinary next action, so it no
+    // longer counts as a "done in under 2 minutes" item.
+    next.quick_done = existing.quick_done;
+    if (status === 'next' && existing.status === 'done') {
+      next.completed_at = null;
+      next.quick_done = 0;
+    }
 
     db.prepare(
-      'UPDATE actions SET text = ?, context = ?, project_id = ?, status = ?, completed_at = ?, notes = ?, due_date = ? WHERE id = ?'
-    ).run(next.text, next.context, next.project_id, next.status, next.completed_at, next.notes, next.due_date, id);
+      'UPDATE actions SET text = ?, context = ?, project_id = ?, status = ?, completed_at = ?, notes = ?, due_date = ?, quick_done = ? WHERE id = ?'
+    ).run(next.text, next.context, next.project_id, next.status, next.completed_at, next.notes, next.due_date, next.quick_done, id);
 
     res.json({ state: getFullState(db) });
   });

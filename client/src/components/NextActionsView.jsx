@@ -108,7 +108,8 @@ export default function NextActionsView({ actions, projects, contexts, onComplet
                 <div key={`root-${entry.action.id}`} className="card row" style={{ justifyContent: 'space-between', opacity: 0.7, marginTop: 8 }}>
                   <div>
                     <span style={{ textDecoration: 'line-through' }}>{entry.action.text}</span>
-                    {entry.action.projectId && <span className="chip project" style={{ marginLeft: 8 }}>{projectName(entry.action.projectId)}</span>}
+                    {entry.action.quickDone && <span className="chip" style={{ marginLeft: 8 }}>2-min</span>}
+                    {entry.action.projectId &&<span className="chip project" style={{ marginLeft: 8 }}>{projectName(entry.action.projectId)}</span>}
                     <div style={{ fontSize: 11, color: 'var(--ink-faint)', marginTop: 2 }}>Completed {fmtDate(entry.action.completedAt)}</div>
                   </div>
                   <button className="btn btn-ghost btn-sm" onClick={() => onUndo(entry.action.id)}>Undo</button>

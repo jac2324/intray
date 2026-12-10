@@ -132,8 +132,16 @@ module.exports = function inboxRouter(db) {
 
       switch (resolution.type) {
         case 'trash':
+          // No further record needed.
+          break;
+
         case 'done':
-          // No further record needed — trashed, or done in under two minutes.
+          // Done in under two minutes. Kept as an already-completed action
+          // (flagged quick_done) so it shows in "Recently completed" and the
+          // weekly review. created_at stays the original capture time.
+          db.prepare(
+            'INSERT INTO actions (text, context, project_id, status, created_at, completed_at, quick_done) VALUES (?, NULL, NULL, ?, ?, ?, 1)'
+          ).run(recordText || VOICE_NOTE_TEXT, 'done', item.created_at, now);
           break;
 
         case 'someday':

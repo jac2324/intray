@@ -40,7 +40,11 @@ CREATE TABLE IF NOT EXISTS actions (
   -- no separate table needed. Deleting a parent deletes its whole subtree.
   parent_action_id INTEGER REFERENCES actions(id) ON DELETE CASCADE,
   notes            TEXT NOT NULL DEFAULT '',
-  due_date         TEXT -- 'YYYY-MM-DD', same reasoning as projects.due_date above
+  due_date         TEXT, -- 'YYYY-MM-DD', same reasoning as projects.due_date above
+  -- 1 for an inbox item answered "Yes — do it now" in the clarify flow: it
+  -- is stored already done, so it shows in the completed history and the
+  -- weekly review instead of vanishing. Cleared if the action is undone.
+  quick_done       INTEGER NOT NULL DEFAULT 0
 );
 
 -- NOTE: the idx_actions_parent index is created in db.js's migration step,

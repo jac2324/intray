@@ -52,6 +52,7 @@ function mapAction(row) {
     parentActionId: row.parent_action_id,
     notes: row.notes || '',
     dueDate: row.due_date || null,
+    quickDone: !!row.quick_done,
   };
 }
 

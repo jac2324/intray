@@ -10,6 +10,14 @@ compatibility contract.
 ## [Unreleased]
 
 ### Added
+- **History for "done in under 2 minutes".** Answering "Yes — do it now" in
+  the clarify flow used to delete the inbox item with no trace. It's now
+  kept as an already-completed action: it shows in "Recently completed" on
+  Next Actions with a `2-min` tag (Undo reopens it as an ordinary next
+  action), and the Review tab lists everything done this way since your last
+  completed review. Items processed this way before this change were not
+  recorded and can't be recovered. Adds a `quick_done` column to `actions`
+  through the existing start-up migration; existing rows get 0.
 - Editing project name/outcome, and action text/context/project, in place —
   previously these could only be set at creation time.
 - "Recently completed" on the Next Actions view is now uncapped (previously

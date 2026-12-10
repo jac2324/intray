@@ -62,6 +62,11 @@ export default function App() {
   const waitingCount = data.waiting.length;
   const somedayCount = data.someday.length;
   const reviewDue = !data.lastReview || Date.now() - data.lastReview > REVIEW_DUE_MS;
+  // Inbox items answered "Yes — do it now" since the last completed review
+  // (all of them if there has never been one), newest first.
+  const quickDoneSinceReview = data.actions
+    .filter((a) => a.quickDone && a.status === 'done' && (!data.lastReview || a.completedAt > data.lastReview))
+    .sort((a, b) => b.completedAt - a.completedAt);
 
   const counts = {
     inbox: inboxCount,
@@ -166,6 +171,7 @@ export default function App() {
             lastReview={data.lastReview}
             reviewChecks={data.reviewChecks}
             counts={counts}
+            quickDone={quickDoneSinceReview}
             onToggle={gtd.toggleReviewCheck}
             onCompleteReview={gtd.completeReview}
           />
