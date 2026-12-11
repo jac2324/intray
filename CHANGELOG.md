@@ -105,6 +105,15 @@ compatibility contract.
   database key) and every `~/intray-backup-*` folder owner-only.
 
 ### Fixed
+- **The server now refuses bad values instead of storing them.** An action
+  could be given a status like "banana" (making it vanish from every list),
+  blank text, a project that doesn't exist, or an impossible due date such
+  as 2026-02-30; text sent as a number or list caused a 500. Every route now
+  checks its input (`server/src/validate.js`) and answers 400 with a
+  readable message, changing nothing. Processing an inbox item checks the
+  whole request before touching anything. The app's own buttons never sent
+  such values; this guards against bugs and stray requests. Typed captures
+  may be up to 20,000 characters, so a long one is never dropped.
 - **Typed captures could be lost.** If the phone couldn't reach the server
   (VPN dropped, Pi rebooting), a typed capture was cleared from the box and
   then thrown away with only a brief error. Typed captures now go through

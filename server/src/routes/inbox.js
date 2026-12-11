@@ -2,6 +2,7 @@
 
 const express = require('express');
 const { getFullState, selectInbox, mapInbox } = require('../state');
+const v = require('../validate');
 
 // Placeholder inbox text for a voice note. It's only ever shown as a label —
 // the clarify flow makes the user type what the note actually means, and the
@@ -9,6 +10,7 @@ const { getFullState, selectInbox, mapInbox } = require('../state');
 const VOICE_NOTE_TEXT = 'Voice note';
 const MAX_VOICE_BYTES = 10 * 1024 * 1024; // ~2 min of opus is ~1 MB; this is a generous ceiling
 const MAX_VOICE_DURATION_MS = 10 * 60 * 1000;
+const RESOLUTION_TYPES = ['trash', 'done', 'someday', 'waiting', 'action'];
 
 // What a kept recording is labeled with in the Saved recordings list, so you
 // can tell later what it turned into.
@@ -42,8 +44,8 @@ module.exports = function inboxRouter(db) {
   // of adding the item twice.
   router.post('/', (req, res) => {
     const body = req.body || {};
-    const text = (typeof body.text === 'string' ? body.text : '').trim();
-    if (!text) return res.status(400).json({ error: 'text is required' });
+    // Generous limit: a refused capture is dropped from the phone's queue.
+    const text = v.requiredText(body.text, 'text', v.LIMITS.notes);
     const clientId = typeof body.clientId === 'string' && body.clientId ? body.clientId.slice(0, 100) : null;
 
     if (clientId && db.prepare('SELECT 1 FROM capture_receipts WHERE client_id = ?').get(clientId)) {
@@ -95,7 +97,7 @@ module.exports = function inboxRouter(db) {
   });
 
   router.delete('/:id', (req, res) => {
-    const id = Number(req.params.id);
+    const id = v.routeId(req);
     // Trashing via the X button never keeps the audio. The voice note row
     // has to go first: the FK is SET NULL, so deleting the inbox item
     // first would leave an unarchived, unattached row behind.
@@ -110,15 +112,33 @@ module.exports = function inboxRouter(db) {
   // it should land, atomically remove it from the inbox and create whatever
   // downstream record the resolution implies.
   router.post('/:id/process', (req, res) => {
-    const id = Number(req.params.id);
+    const id = v.routeId(req);
     const item = db.prepare('SELECT * FROM inbox_items WHERE id = ?').get(id);
     if (!item) return res.status(404).json({ error: 'inbox item not found' });
 
-    const resolution = (req.body && req.body.resolution) || {};
+    // Check everything up front, so a bad request changes nothing.
+    const raw = (req.body && req.body.resolution) || {};
+    if (typeof raw !== 'object' || Array.isArray(raw)) throw new v.BadRequest('resolution must be an object');
+    if (!RESOLUTION_TYPES.includes(raw.type)) {
+      throw new v.BadRequest(`resolution.type must be one of: ${RESOLUTION_TYPES.join(', ')}`);
+    }
+    const resolution = {
+      type: raw.type,
+      text: v.optionalText(raw.text, 'text') ?? '',
+      who: v.optionalText(raw.who, 'who', v.LIMITS.who) ?? '',
+      context: v.context(raw.context) ?? null,
+      parentActionId: v.optionalId(raw.parentActionId, 'parentActionId') ?? null,
+      projectId: null,
+      newProjectName: v.optionalText(raw.newProjectName, 'newProjectName', v.LIMITS.name) ?? '',
+      keepRecording: raw.keepRecording === true,
+    };
+    // Under a parent action the project is inherited, so a projectId sent
+    // alongside is ignored rather than checked.
+    if (!resolution.parentActionId) resolution.projectId = v.projectId(db, raw.projectId) ?? null;
     const now = Date.now();
 
     const voiceNote = db.prepare('SELECT id FROM voice_notes WHERE inbox_item_id = ?').get(id);
-    const typedText = (resolution.text || '').trim();
+    const typedText = resolution.text;
 
     // For a voice note, item.text is just the "Voice note" placeholder, so
     // anything that becomes a real record needs text the user actually typed.
@@ -126,6 +146,13 @@ module.exports = function inboxRouter(db) {
       return res.status(400).json({ error: 'type what this voice note is about first' });
     }
     const recordText = (typedText || item.text || '').trim();
+    if (resolution.type === 'waiting' && !resolution.who) throw new v.BadRequest('who is required for delegation');
+    if (['action', 'someday', 'waiting'].includes(resolution.type) && !recordText) throw new v.BadRequest('text is required');
+    let parent = null;
+    if (resolution.type === 'action' && resolution.parentActionId) {
+      parent = db.prepare('SELECT * FROM actions WHERE id = ?').get(resolution.parentActionId);
+      if (!parent) return res.status(404).json({ error: 'parent action not found' });
+    }
 
     const run = db.transaction(() => {
       // Keep or delete the recording. Done first, inside the transaction, so
@@ -162,30 +189,25 @@ module.exports = function inboxRouter(db) {
           break;
 
         case 'waiting': {
-          const who = (resolution.who || '').trim();
-          if (!who) throw Object.assign(new Error('who is required for delegation'), { status: 400 });
-          db.prepare('INSERT INTO waiting_items (text, who, created_at) VALUES (?, ?, ?)').run(recordText, who, now);
+          db.prepare('INSERT INTO waiting_items (text, who, created_at) VALUES (?, ?, ?)').run(recordText, resolution.who, now);
           break;
         }
 
         case 'action': {
           const text = recordText;
-          if (!text) throw Object.assign(new Error('text is required'), { status: 400 });
 
           // Attaching to an existing action as a sub-step takes priority
           // over the project fields — project is always inherited from
           // the parent in that case, same rule as POST /api/actions.
-          if (resolution.parentActionId) {
-            const parent = db.prepare('SELECT * FROM actions WHERE id = ?').get(resolution.parentActionId);
-            if (!parent) throw Object.assign(new Error('parent action not found'), { status: 404 });
+          if (parent) {
             db.prepare(
               'INSERT INTO actions (text, context, project_id, status, created_at, parent_action_id) VALUES (?, ?, ?, ?, ?, ?)'
-            ).run(text, resolution.context || null, parent.project_id, 'next', now, parent.id);
+            ).run(text, resolution.context, parent.project_id, 'next', now, parent.id);
             break;
           }
 
-          let projectId = resolution.projectId || null;
-          const newProjectName = (resolution.newProjectName || '').trim();
+          let projectId = resolution.projectId;
+          const newProjectName = resolution.newProjectName;
           if (newProjectName) {
             const info = db
               .prepare('INSERT INTO projects (name, outcome, status, created_at) VALUES (?, ?, ?, ?)')
@@ -194,20 +216,12 @@ module.exports = function inboxRouter(db) {
           }
           db.prepare(
             'INSERT INTO actions (text, context, project_id, status, created_at) VALUES (?, ?, ?, ?, ?)'
-          ).run(text, resolution.context || null, projectId, 'next', now);
+          ).run(text, resolution.context, projectId, 'next', now);
           break;
         }
-
-        default:
-          throw Object.assign(new Error('unknown resolution type'), { status: 400 });
       }
     });
-
-    try {
-      run();
-    } catch (err) {
-      return res.status(err.status || 500).json({ error: err.message });
-    }
+    run();
 
     res.json({ state: getFullState(db) });
   });

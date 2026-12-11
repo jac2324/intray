@@ -2,6 +2,7 @@
 
 const express = require('express');
 const { getFullState, mapSomeday } = require('../state');
+const v = require('../validate');
 
 module.exports = function somedayRouter(db) {
   const router = express.Router();
@@ -12,19 +13,18 @@ module.exports = function somedayRouter(db) {
   });
 
   router.post('/', (req, res) => {
-    const text = (req.body && req.body.text || '').trim();
-    if (!text) return res.status(400).json({ error: 'text is required' });
+    const text = v.requiredText((req.body || {}).text, 'text');
     db.prepare('INSERT INTO someday_items (text, created_at) VALUES (?, ?)').run(text, Date.now());
     res.status(201).json({ state: getFullState(db) });
   });
 
   // "Activate" — promotes a someday/maybe idea into a new Project.
   router.post('/:id/activate', (req, res) => {
-    const id = Number(req.params.id);
+    const id = v.routeId(req);
     const item = db.prepare('SELECT * FROM someday_items WHERE id = ?').get(id);
     if (!item) return res.status(404).json({ error: 'someday item not found' });
 
-    const outcome = ((req.body && req.body.outcome) || '').trim();
+    const outcome = v.optionalText((req.body || {}).outcome, 'outcome') ?? '';
 
     const run = db.transaction(() => {
       db.prepare('DELETE FROM someday_items WHERE id = ?').run(id);
@@ -38,7 +38,7 @@ module.exports = function somedayRouter(db) {
   });
 
   router.delete('/:id', (req, res) => {
-    db.prepare('DELETE FROM someday_items WHERE id = ?').run(req.params.id);
+    db.prepare('DELETE FROM someday_items WHERE id = ?').run(v.routeId(req));
     res.json({ state: getFullState(db) });
   });
 

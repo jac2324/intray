@@ -2,6 +2,7 @@
 
 const express = require('express');
 const { getFullState } = require('../state');
+const v = require('../validate');
 
 module.exports = function contextsRouter(db) {
   const router = express.Router();
@@ -14,8 +15,7 @@ module.exports = function contextsRouter(db) {
   // Contexts are user-extensible everywhere a context picker appears.
   // Adding one that already exists is a no-op (idempotent upsert).
   router.post('/', (req, res) => {
-    const name = (req.body && req.body.name || '').trim();
-    if (!name) return res.status(400).json({ error: 'name is required' });
+    const name = v.requiredText((req.body || {}).name, 'name', v.LIMITS.context);
     const maxOrder = db.prepare('SELECT MAX(sort_order) AS m FROM contexts').get();
     const nextOrder = (maxOrder && maxOrder.m !== null ? maxOrder.m : -1) + 1;
     db.prepare('INSERT OR IGNORE INTO contexts (name, sort_order) VALUES (?, ?)').run(name, nextOrder);

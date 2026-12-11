@@ -64,7 +64,7 @@ function createApp({ db, dataDir, authPassword = '', appInfo = () => ({}) }) {
     // would make it retry a rejected upload forever.
     const status = err.status || err.statusCode;
     if (status >= 400 && status < 500) {
-      return res.status(status).json({ error: err.type || 'bad_request' });
+      return res.status(status).json({ error: err.publicMessage || err.type || 'bad_request' });
     }
     console.error(err);
     res.status(500).json({ error: 'internal_error' });

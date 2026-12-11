@@ -16,8 +16,7 @@ module.exports = function reviewRouter(db) {
   });
 
   router.post('/toggle', (req, res) => {
-    const stepId = req.body && req.body.stepId;
-    if (!stepId) return res.status(400).json({ error: 'stepId is required' });
+    const stepId = require('../validate').requiredText((req.body || {}).stepId, 'stepId', 100);
     const row = getReviewRow(db);
     const checks = JSON.parse(row.checks || '{}');
     checks[stepId] = !checks[stepId];

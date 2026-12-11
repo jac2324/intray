@@ -2,6 +2,7 @@
 
 const express = require('express');
 const { getFullState, mapWaiting } = require('../state');
+const v = require('../validate');
 
 module.exports = function waitingRouter(db) {
   const router = express.Router();
@@ -12,10 +13,9 @@ module.exports = function waitingRouter(db) {
   });
 
   router.post('/', (req, res) => {
-    const { text, who } = req.body || {};
-    const trimmedText = (text || '').trim();
-    const trimmedWho = (who || '').trim();
-    if (!trimmedText || !trimmedWho) return res.status(400).json({ error: 'text and who are required' });
+    const body = req.body || {};
+    const trimmedText = v.requiredText(body.text, 'text');
+    const trimmedWho = v.requiredText(body.who, 'who', v.LIMITS.who);
     db.prepare('INSERT INTO waiting_items (text, who, created_at) VALUES (?, ?, ?)').run(
       trimmedText,
       trimmedWho,
@@ -26,19 +26,20 @@ module.exports = function waitingRouter(db) {
 
   // "Heard back" — converts a waiting item into a Next Action.
   router.post('/:id/convert', (req, res) => {
-    const id = Number(req.params.id);
+    const id = v.routeId(req);
     const item = db.prepare('SELECT * FROM waiting_items WHERE id = ?').get(id);
     if (!item) return res.status(404).json({ error: 'waiting item not found' });
 
-    const { text, context, projectId } = req.body || {};
-    const trimmed = (text || item.text || '').trim();
-    if (!trimmed) return res.status(400).json({ error: 'text is required' });
+    const body = req.body || {};
+    const trimmed = body.text === undefined || body.text === null || body.text === '' ? item.text : v.requiredText(body.text, 'text');
+    const context = v.context(body.context) ?? null;
+    const projectId = v.projectId(db, body.projectId) ?? null;
 
     const run = db.transaction(() => {
       db.prepare('DELETE FROM waiting_items WHERE id = ?').run(id);
       db.prepare(
         'INSERT INTO actions (text, context, project_id, status, created_at) VALUES (?, ?, ?, ?, ?)'
-      ).run(trimmed, context || null, projectId || null, 'next', Date.now());
+      ).run(trimmed, context, projectId, 'next', Date.now());
     });
     run();
 
@@ -47,7 +48,7 @@ module.exports = function waitingRouter(db) {
 
   // Resolve/done — removes it outright (the thing being waited on is settled).
   router.delete('/:id', (req, res) => {
-    db.prepare('DELETE FROM waiting_items WHERE id = ?').run(req.params.id);
+    db.prepare('DELETE FROM waiting_items WHERE id = ?').run(v.routeId(req));
     res.json({ state: getFullState(db) });
   });
 
