@@ -50,6 +50,19 @@ export default function CaptureBar({ onCapture, onVoiceNote, pendingVoiceCount =
   const discardRef = useRef(false);
   const startingRef = useRef(false);
 
+  // Every capture passes through the on-device queue, usually for a split
+  // second. Only mention "waiting to sync" once something has been waiting
+  // a moment, so a normal capture doesn't flash the message.
+  const [showSyncNotice, setShowSyncNotice] = useState(false);
+  useEffect(() => {
+    if (pendingVoiceCount === 0) {
+      setShowSyncNotice(false);
+      return undefined;
+    }
+    const t = setTimeout(() => setShowSyncNotice(true), 1500);
+    return () => clearTimeout(t);
+  }, [pendingVoiceCount > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const submit = () => {
     const t = text.trim();
     if (!t) return;
@@ -213,9 +226,9 @@ export default function CaptureBar({ onCapture, onVoiceNote, pendingVoiceCount =
         )}
       </div>
       {notice && <div className="capture-notice" role="alert">{notice}</div>}
-      {!notice && pendingVoiceCount > 0 && (
+      {!notice && showSyncNotice && (
         <div className="capture-notice sync" role="status">
-          {pendingVoiceCount} voice note{pendingVoiceCount !== 1 ? 's' : ''} saved on this device, waiting to sync…
+          {pendingVoiceCount} capture{pendingVoiceCount !== 1 ? 's' : ''} saved on this device, waiting to sync…
         </div>
       )}
     </div>

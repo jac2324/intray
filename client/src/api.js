@@ -42,7 +42,7 @@ export const api = {
   logout: () => request('/auth/logout', { method: 'POST' }),
 
   // --- inbox ---
-  addInboxItem: (text) => request('/inbox', { method: 'POST', body: json({ text }) }),
+  addInboxItem: (text, clientId) => request('/inbox', { method: 'POST', body: json({ text, clientId }) }),
   deleteInboxItem: (id) => request(`/inbox/${id}`, { method: 'DELETE' }),
   processInboxItem: (id, resolution) =>
     request(`/inbox/${id}/process`, { method: 'POST', body: json({ resolution }) }),

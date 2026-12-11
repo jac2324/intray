@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowRight, Check, Trash2, Lightbulb, Inbox, Mic, ChevronDown, ChevronRight } from 'lucide-react';
 import ContextPicker from './ContextPicker.jsx';
 import VoicePlayer from './VoicePlayer.jsx';
@@ -15,6 +15,17 @@ import { EmptyState, fmtDate } from './Shared.jsx';
 // Someday, Waiting) needs text the user types after listening — `text` starts
 // empty for them. A "Keep this recording" checkbox (off by default) decides
 // whether the audio is archived or deleted when the item is processed.
+// Captures sit in the on-device queue for a split second even when the
+// server is reachable, so only label one once it has waited a moment.
+function SyncChip() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShow(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
+  return show ? <span className="chip">waiting to sync</span> : null;
+}
+
 function InboxItem({ item, contexts, projects, openActionOptions, onResolve, onAddContext }) {
   const isVoice = !!item.voiceNoteId || !!item._pendingVoice;
   const [step, setStep] = useState('closed');
@@ -81,11 +92,14 @@ function InboxItem({ item, contexts, projects, openActionOptions, onResolve, onA
             {item.voiceNoteId ? (
               <VoicePlayer src={`/api/voice-notes/${item.voiceNoteId}/audio`} durationMs={item.audioDurationMs} />
             ) : (
-              <span className="chip">waiting to sync</span>
+              <SyncChip />
             )}
           </div>
         ) : (
-          <span>{item.text}</span>
+          <div className="row row-wrap" style={{ minWidth: 0, gap: 8 }}>
+            <span>{item.text}</span>
+            {item._pendingSync && <SyncChip />}
+          </div>
         )}
         {step === 'closed' && (
           <button className="btn btn-sm" onClick={() => setStep('actionable')} disabled={item._optimistic}>

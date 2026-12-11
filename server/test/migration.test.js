@@ -50,6 +50,7 @@ test('a 1.0.0 database upgrades with every row intact', () => {
   const projectCols = db.prepare('PRAGMA table_info(projects)').all().map((c) => c.name);
   assert.ok(projectCols.includes('due_date'));
   assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'voice_notes'").get(), 'voice_notes table created');
+  assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE name = 'capture_receipts'").get(), 'capture_receipts table created');
 
   // Existing rows get safe defaults, and nothing else about them changes.
   const call = db.prepare("SELECT * FROM actions WHERE text = 'Call plumber'").get();

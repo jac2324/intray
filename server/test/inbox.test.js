@@ -116,3 +116,26 @@ test('an oversized voice note is refused with 413, not 500', async (t) => {
   const r = await app.api('POST', '/api/inbox/audio', big, { 'Content-Type': 'audio/webm' });
   assert.equal(r.status, 413);
 });
+
+test('a typed capture retried by the phone is only added once', async (t) => {
+  const app = await startApp();
+  t.after(app.close);
+  const { api } = app;
+  let r = await api('POST', '/api/inbox', { text: 'Call mum', clientId: 'cap-1' });
+  assert.equal(r.status, 201);
+  r = await api('POST', '/api/inbox', { text: 'Call mum', clientId: 'cap-1' }); // response was lost; phone retries
+  assert.equal(r.status, 200);
+  assert.equal(r.body.duplicate, true);
+  assert.equal(r.body.state.inbox.length, 1);
+
+  // Even after the item is processed, a late retry doesn't bring it back.
+  await api('POST', `/api/inbox/${r.body.state.inbox[0].id}/process`, { resolution: { type: 'trash' } });
+  r = await api('POST', '/api/inbox', { text: 'Call mum', clientId: 'cap-1' });
+  assert.equal(r.body.state.inbox.length, 0);
+
+  // Captures without an id (older clients) still work.
+  r = await api('POST', '/api/inbox', { text: 'No id' });
+  assert.equal(r.status, 201);
+  r = await api('POST', '/api/inbox', { text: '   ' });
+  assert.equal(r.status, 400);
+});

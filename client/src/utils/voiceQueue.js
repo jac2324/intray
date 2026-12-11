@@ -1,4 +1,7 @@
-// On-device queue for voice notes that haven't reached the server yet.
+// On-device queue for captures (voice notes and typed items) that haven't
+// reached the server yet. A typed record is { clientId, kind: 'text', text,
+// createdAt }; a voice record has a blob and no kind (records queued before
+// typed captures were added have no kind either, so no kind means voice).
 //
 // A recording is written here BEFORE any upload is attempted, and removed
 // only after the server confirms it. So if the connection is down when you

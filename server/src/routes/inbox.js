@@ -37,13 +37,26 @@ module.exports = function inboxRouter(db) {
     res.json(selectInbox(db));
   });
 
+  // A typed capture. clientId (optional) is the phone's id for this capture:
+  // a retry with an id already received returns the current state instead
+  // of adding the item twice.
   router.post('/', (req, res) => {
-    const text = (req.body && req.body.text || '').trim();
+    const body = req.body || {};
+    const text = (typeof body.text === 'string' ? body.text : '').trim();
     if (!text) return res.status(400).json({ error: 'text is required' });
-    const info = db
-      .prepare('INSERT INTO inbox_items (text, created_at) VALUES (?, ?)')
-      .run(text, Date.now());
-    res.status(201).json({ item: mapInbox({ id: info.lastInsertRowid, text, created_at: Date.now() }), state: getFullState(db) });
+    const clientId = typeof body.clientId === 'string' && body.clientId ? body.clientId.slice(0, 100) : null;
+
+    if (clientId && db.prepare('SELECT 1 FROM capture_receipts WHERE client_id = ?').get(clientId)) {
+      return res.status(200).json({ duplicate: true, state: getFullState(db) });
+    }
+
+    const now = Date.now();
+    const id = db.transaction(() => {
+      const info = db.prepare('INSERT INTO inbox_items (text, created_at) VALUES (?, ?)').run(text, now);
+      if (clientId) db.prepare('INSERT INTO capture_receipts (client_id, created_at) VALUES (?, ?)').run(clientId, now);
+      return info.lastInsertRowid;
+    })();
+    res.status(201).json({ item: mapInbox({ id, text, created_at: now }), state: getFullState(db) });
   });
 
   // Voice note capture: the request body is the raw audio (Content-Type

@@ -42,18 +42,23 @@ export default function App() {
 
   const { data } = gtd;
 
-  // Voice notes recorded but not yet confirmed by the server show up in the
-  // Inbox right away as "waiting to sync" placeholders, so nothing you record
-  // ever looks like it vanished — even with no connection.
-  const pendingVoiceItems = gtd.pendingVoice.map((p) => ({
-    id: `pending-${p.clientId}`,
-    text: 'Voice note',
-    createdAt: p.createdAt,
-    voiceNoteId: null,
-    audioDurationMs: p.durationMs,
-    _optimistic: true,
-    _pendingVoice: true,
-  }));
+  // Captures (typed or voice) not yet confirmed by the server show up in the
+  // Inbox right away as "waiting to sync" placeholders, so nothing you
+  // capture ever looks like it vanished — even with no connection.
+  const pendingVoiceItems = gtd.pendingVoice.map((p) =>
+    p.kind === 'text'
+      ? { id: `pending-${p.clientId}`, text: p.text, createdAt: p.createdAt, _optimistic: true, _pendingSync: true }
+      : {
+          id: `pending-${p.clientId}`,
+          text: 'Voice note',
+          createdAt: p.createdAt,
+          voiceNoteId: null,
+          audioDurationMs: p.durationMs,
+          _optimistic: true,
+          _pendingVoice: true,
+          _pendingSync: true,
+        }
+  );
   const inbox = [...data.inbox, ...pendingVoiceItems];
   const inboxCount = inbox.length;
   const nextCount = data.actions.filter((a) => a.status === 'next').length;

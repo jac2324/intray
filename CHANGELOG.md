@@ -81,6 +81,15 @@ compatibility contract.
   still has (they stay in Next Actions).
 
 ### Fixed
+- **Typed captures could be lost.** If the phone couldn't reach the server
+  (VPN dropped, Pi rebooting), a typed capture was cleared from the box and
+  then thrown away with only a brief error. Typed captures now go through
+  the same on-device queue as voice notes: they show in the Inbox at once,
+  are labelled "waiting to sync" if they're still waiting after a moment,
+  survive closing the app, and upload automatically when the server is
+  back. Each carries an id the server remembers (new `capture_receipts`
+  table, pruned after 90 days) so a retried upload is never added twice,
+  even if the original was already processed.
 - Actions belonging to a completed project showed a blank project label in
   Next Actions; they now show the name, marked "(completed)". Editing such
   an action no longer quietly removes its project.

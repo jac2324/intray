@@ -94,6 +94,16 @@ CREATE TABLE IF NOT EXISTS voice_notes (
 
 CREATE INDEX IF NOT EXISTS idx_voice_notes_inbox ON voice_notes(inbox_item_id);
 
+-- Typed captures are queued on the phone and retried until the server
+-- confirms them. Each carries a phone-generated id; this table remembers
+-- ids already received so a retry (response lost in transit) never creates
+-- a duplicate inbox item — even if the original was already processed.
+-- Rows older than 90 days are pruned at start-up.
+CREATE TABLE IF NOT EXISTS capture_receipts (
+  client_id  TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL
+);
+
 -- Single-row table holding weekly review state.
 CREATE TABLE IF NOT EXISTS review_state (
   id          INTEGER PRIMARY KEY CHECK (id = 1),

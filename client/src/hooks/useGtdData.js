@@ -2,16 +2,19 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../api';
 import { enqueue, listPending, removePending, newClientId } from '../utils/voiceQueue.js';
 
-let tempIdCounter = 0;
-const nextTempId = () => `temp-${Date.now()}-${tempIdCounter++}`;
-
-// How often to retry queued voice notes while any are waiting. The other
+// How often to retry queued captures while any are waiting. The other
 // retry triggers (app load, coming back online, tab/app becoming visible)
 // cover the common cases; this just catches "connection came back while the
 // app stayed open and the browser never fired an event".
 const VOICE_RETRY_MS = 20000;
 
-const pendingMeta = (rec) => ({ clientId: rec.clientId, durationMs: rec.durationMs, createdAt: rec.createdAt });
+const pendingMeta = (rec) => ({
+  clientId: rec.clientId,
+  kind: rec.kind === 'text' ? 'text' : 'voice',
+  text: rec.text,
+  durationMs: rec.durationMs,
+  createdAt: rec.createdAt,
+});
 
 // Central data hook. Holds the full GTD state bundle and exposes one
 // function per mutation. Every mutation (except the optimistic capture bar)
@@ -75,33 +78,11 @@ export function useGtdData() {
     [flashError]
   );
 
-  // The one interaction that must feel instant: append optimistically, then
-  // reconcile with the server's response (which already contains the real
-  // row, replacing the temp one).
-  const capture = useCallback(
-    async (text) => {
-      const trimmed = text.trim();
-      if (!trimmed) return;
-      const tempId = nextTempId();
-      setData((d) =>
-        d ? { ...d, inbox: [...d.inbox, { id: tempId, text: trimmed, createdAt: Date.now(), _optimistic: true }] } : d
-      );
-      try {
-        const result = await api.addInboxItem(trimmed);
-        setData(result.state);
-      } catch (e) {
-        setData((d) => (d ? { ...d, inbox: d.inbox.filter((i) => i.id !== tempId) } : d));
-        if (e.status === 401) setAuthed(false);
-        else flashError("Couldn't save that — check your connection.");
-      }
-    },
-    [flashError]
-  );
-
-  // --- voice notes ---------------------------------------------------------
-  // Recordings go to an on-device queue first and are uploaded from there, so
-  // a dropped connection can't lose one. `pendingVoice` is what's still
-  // waiting; App shows those in the Inbox as "waiting to sync".
+  // --- captures (typed and voice) -----------------------------------------
+  // Every capture goes to an on-device queue first and is uploaded from
+  // there, so a dropped connection can't lose one. `pendingVoice` is what's
+  // still waiting (typed and voice); App shows those in the Inbox right away,
+  // as "waiting to sync" until the server confirms them.
   const [pendingVoice, setPendingVoice] = useState([]);
   const flushing = useRef(false);
   const flushAgain = useRef(false);
@@ -126,7 +107,7 @@ export function useGtdData() {
         setPendingVoice(queued.map(pendingMeta));
         for (const rec of queued) {
           try {
-            const result = await api.uploadVoiceNote(rec);
+            const result = rec.kind === 'text' ? await api.addInboxItem(rec.text, rec.clientId) : await api.uploadVoiceNote(rec);
             await removePending(rec.clientId);
             // New state first, then drop the "waiting to sync" placeholder,
             // so the note never blinks out of the Inbox between the two.
@@ -143,7 +124,7 @@ export function useGtdData() {
               // retrying can't help, and it would block the ones behind it.
               await removePending(rec.clientId);
               dropPending(rec.clientId);
-              flashError(`A voice note couldn't be saved (${e.message}).`);
+              flashError(`${rec.kind === 'text' ? 'A capture' : 'A voice note'} couldn't be saved (${e.message}).`);
               continue;
             }
             // Network down or server error: stop and retry later, keeping order.
@@ -155,6 +136,20 @@ export function useGtdData() {
       flushing.current = false;
     }
   }, [dropPending, flashError]);
+
+  // Typed capture: must feel instant. It shows in the Inbox at once (from
+  // the queue) and uploads straight away when the server is reachable.
+  const capture = useCallback(
+    async (text) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      const record = { clientId: newClientId(), kind: 'text', text: trimmed, createdAt: Date.now() };
+      await enqueue(record);
+      setPendingVoice((p) => [...p, pendingMeta(record)]);
+      flushVoice();
+    },
+    [flushVoice]
+  );
 
   const recordVoiceNote = useCallback(
     async (blob, durationMs) => {

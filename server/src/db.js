@@ -64,6 +64,7 @@ function openDatabase({ dataDir, encryptionKey, backupOnOpen = true }) {
   migrateActionsTable(db);
   migrateProjectsTable(db);
   repairSubActionProjects(db);
+  db.prepare('DELETE FROM capture_receipts WHERE created_at < ?').run(Date.now() - 90 * 24 * 60 * 60 * 1000);
 
   if (isNewFile) {
     seedDefaultContexts(db);
