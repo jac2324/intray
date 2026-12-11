@@ -1,6 +1,10 @@
 services:
   intray:
-    build: .
+    build:
+      context: .
+      args:
+        # Set by scripts/deploy.sh to the commit being deployed.
+        INTRAY_VERSION: ${INTRAY_VERSION:-unknown}
     container_name: intray
     restart: unless-stopped
     ports:

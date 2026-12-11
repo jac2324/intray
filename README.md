@@ -57,14 +57,43 @@ host, mounted into the container — it survives `docker compose down`,
 container restarts, and image rebuilds.
 
 To stop it: `docker compose down` (this does **not** delete `./data`).
-To upgrade: pull/rebuild the image and `docker compose up -d --build` — your
-data directory is untouched.
+### Updating
+
+On the server, from the Intray folder:
+
+```bash
+git pull
+bash scripts/deploy.sh
+```
+
+([`scripts/deploy.sh`](scripts/deploy.sh) does the rest, and stops with a plain
+message if anything looks wrong.) It:
+
+1. refuses to start if the folder has local edits or the app isn't running;
+2. counts your projects, actions, inbox, waiting-for and someday items;
+3. stops the app and copies the whole `data/` folder to
+   `~/intray-backup-<date>-<time>` (using `sudo`, since the container writes
+   some files as root — it may ask for your password);
+4. pulls the new code, rebuilds, and starts it — if anything fails before the
+   new version is up, it starts the old one again;
+5. counts again and says **"All good"** only if every count matches. If not,
+   it prints where the backup is and how to go back.
+
+The first `git pull` is only needed the first time (to get the script);
+after that, `bash scripts/deploy.sh` on its own pulls too. Running it when
+there's nothing new just says "Already up to date". The version it built is
+shown at the bottom of the **Review** tab (e.g. `version e6df63f
+(2026-12-10)`); a build made without the script says nothing there.
+
+By hand, the equivalent is: back up `data/`, `git pull`, then
+`docker compose up -d --build` — your data directory is untouched by the
+rebuild.
 
 A [GitHub Actions workflow](.github/workflows/docker-build.yml) builds the
 image on every push and publishes it to GHCR from `main`, so you can also
 skip the local build and pull directly:
 `docker pull ghcr.io/jac2324/intray:latest` — point `docker-compose.yml`'s
-`build: .` at `image: ghcr.io/jac2324/intray:latest` instead if you'd rather
+`build:` section at `image: ghcr.io/jac2324/intray:latest` instead if you'd rather
 not build locally at all.
 
 <br>

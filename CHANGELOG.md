@@ -75,6 +75,12 @@ compatibility contract.
   on its own later (surviving app restarts), with an idempotency key so a
   retried upload can't create a duplicate. Requires HTTPS for microphone
   access — see "Voice notes" in the README for the Tailscale Serve setup.
+- **One-command update** for the server: `bash scripts/deploy.sh` counts
+  your data, stops the app, copies `data/` to a dated backup folder, pulls,
+  rebuilds, then counts again and only says "All good" if nothing changed
+  (it restarts the old version if the update fails part-way). The running
+  version (commit and date) is shown at the bottom of the Review tab. See
+  "Updating" in the README.
 - **Completed projects** list at the bottom of the Projects tab (newest
   first, collapsible), each with a **Reopen** button. "Mark project
   complete" now asks first, and says how many open actions the project

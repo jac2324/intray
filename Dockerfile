@@ -39,4 +39,10 @@ RUN mkdir -p /data
 VOLUME ["/data"]
 
 EXPOSE 3000
+
+# Which commit this image was built from, shown at the bottom of the Review
+# tab. scripts/deploy.sh passes it in (set last so it
+# never invalidates the cached layers above); a plain build just says "unknown".
+ARG INTRAY_VERSION=unknown
+ENV INTRAY_VERSION=$INTRAY_VERSION
 CMD ["node", "server/src/index.js"]

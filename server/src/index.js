@@ -37,6 +37,7 @@ const app = createApp({
   appInfo: () => {
     const backups = listBackups(DATA_DIR);
     return {
+      version: process.env.INTRAY_VERSION || null,
       lastBackupAt: backups.length ? backups[0].takenAt : null,
       backupCount: backups.length,
     };
