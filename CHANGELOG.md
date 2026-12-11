@@ -75,6 +75,14 @@ compatibility contract.
   on its own later (surviving app restarts), with an idempotency key so a
   retried upload can't create a duplicate. Requires HTTPS for microphone
   access — see "Voice notes" in the README for the Tailscale Serve setup.
+- **Off-site copies.** A PC can fetch the newest automatic backup every day
+  into a folder that syncs off-site (`scripts/pull-offsite-backup.cjs`, run
+  by Task Scheduler). It uses an SSH key locked on the server to a single
+  command that sends the newest snapshot (`scripts/offsite-send.sh`,
+  installed with `scripts/offsite-allow-key.sh`), refuses anything that
+  isn't an encrypted snapshot, never overwrites, and pops up a warning if
+  the fetch fails or the server's backups have stopped. See "Off-site
+  copies" in the README.
 - **One-command update** for the server: `bash scripts/deploy.sh` counts
   your data, stops the app, copies `data/` to a dated backup folder, pulls,
   rebuilds, then counts again and only says "All good" if nothing changed

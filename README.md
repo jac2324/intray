@@ -207,6 +207,28 @@ card — copy `data/backups/` to another machine for that.
 `intray.db-wal` / `intray.db-shm`) somewhere safe, copy the snapshot you want
 to `data/intray.db`, and start the app again.
 
+### Off-site copies (from the server to a PC)
+
+Automatic backups live on the same disk as the database, so a dead SD card
+takes both. To keep a copy elsewhere, a PC can fetch the newest snapshot
+every day into a folder that syncs off-site (Proton Drive, say):
+
+- [`scripts/pull-offsite-backup.cjs`](scripts/pull-offsite-backup.cjs) runs
+  on the PC (Task Scheduler, daily). It fetches over SSH, checks the file is
+  an encrypted Intray snapshot, saves it under its own name (never
+  overwriting), and logs to `intray-pull-log.txt` in that folder. If the
+  fetch fails, or the newest snapshot is over two days old, it shows a
+  Windows message box.
+- Its SSH key is installed on the server with
+  [`scripts/offsite-allow-key.sh`](scripts/offsite-allow-key.sh), which locks
+  the key to [`scripts/offsite-send.sh`](scripts/offsite-send.sh): that key
+  can fetch the newest snapshot and do nothing else.
+
+The copies are encrypted with `DB_ENCRYPTION_KEY`, which stays on the server.
+**Keep that key in a password manager too**: without it no backup can be
+opened. To restore one, put it in place of `data/intray.db` (app stopped)
+as described under "Automatic backups".
+
 ### Manual backups
 
 The entire database is one file: `data/intray.db` (WAL mode also produces
