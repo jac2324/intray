@@ -63,6 +63,7 @@ function openDatabase({ dataDir, encryptionKey, backupOnOpen = true }) {
   db.exec(schema);
   migrateActionsTable(db);
   migrateProjectsTable(db);
+  repairSubActionProjects(db);
 
   if (isNewFile) {
     seedDefaultContexts(db);
@@ -94,6 +95,31 @@ function migrateActionsTable(db) {
 
 function migrateProjectsTable(db) {
   addColumnIfMissing(db, 'projects', 'due_date', 'TEXT');
+}
+
+// Before 2026-12, moving an action to another project left its sub-actions
+// on the old one. This puts every sub-action back on its top-level
+// action's project. It only ever changes project_id on rows that disagree
+// with their top-level action, so after the first run it does nothing.
+function repairSubActionProjects(db) {
+  const info = db
+    .prepare(
+      `WITH RECURSIVE tree(id, root_project) AS (
+         SELECT id, project_id FROM actions WHERE parent_action_id IS NULL
+         UNION ALL
+         SELECT a.id, tree.root_project FROM actions a JOIN tree ON a.parent_action_id = tree.id
+       )
+       UPDATE actions
+          SET project_id = (SELECT root_project FROM tree WHERE tree.id = actions.id)
+        WHERE parent_action_id IS NOT NULL
+          AND id IN (SELECT id FROM tree)
+          AND project_id IS NOT (SELECT root_project FROM tree WHERE tree.id = actions.id)`
+    )
+    .run();
+  if (info.changes > 0) {
+    console.log(`[intray] moved ${info.changes} sub-action(s) onto their top-level action's project`);
+  }
+  return info.changes;
 }
 
 function seedDefaultContexts(db) {

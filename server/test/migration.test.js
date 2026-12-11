@@ -95,3 +95,29 @@ test('the database file is encrypted on disk', () => {
   assert.notEqual(bytes.subarray(0, 15).toString(), 'SQLite format 3');
   assert.ok(!bytes.includes('very-secret-text'));
 });
+
+test('sub-actions left on the wrong project are repaired at start-up', () => {
+  const dataDir = makeTempDir();
+  const key = newKey();
+  const db = openDatabase({ dataDir, encryptionKey: key, backupOnOpen: false });
+  const now = Date.now();
+  db.prepare("INSERT INTO projects (name, status, created_at) VALUES ('One', 'active', ?), ('Two', 'active', ?)").run(now, now);
+  const add = db.prepare('INSERT INTO actions (text, project_id, status, created_at, parent_action_id) VALUES (?, ?, ?, ?, ?)');
+  const parent = add.run('Parent (moved to Two)', 2, 'next', now, null).lastInsertRowid;
+  const child = add.run('Child (stuck on One)', 1, 'next', now, parent).lastInsertRowid;
+  add.run('Grandchild (stuck on One)', 1, 'done', now, child);
+  add.run('Unrelated', 1, 'next', now, null);
+  const before = counts(db);
+  db.close();
+
+  const fixed = openDatabase({ dataDir, encryptionKey: key, backupOnOpen: false });
+  const rows = Object.fromEntries(fixed.prepare('SELECT text, project_id FROM actions').all().map((r) => [r.text, r.project_id]));
+  assert.deepEqual(rows, {
+    'Parent (moved to Two)': 2,
+    'Child (stuck on One)': 2,
+    'Grandchild (stuck on One)': 2,
+    Unrelated: 1,
+  });
+  assert.deepEqual(counts(fixed), before, 'nothing added or removed');
+  fixed.close();
+});

@@ -65,10 +65,13 @@ module.exports = function actionsRouter(db) {
     const due = normalizeDueDate(dueDate);
     if (!due.ok) return res.status(400).json({ error: 'dueDate must be YYYY-MM-DD or null' });
 
+    // A sub-action's project always follows its top-level action, so a
+    // projectId sent for one is ignored.
+    const isSubAction = existing.parent_action_id != null;
     const next = {
       text: text !== undefined ? text : existing.text,
       context: context !== undefined ? context : existing.context,
-      project_id: projectId !== undefined ? projectId : existing.project_id,
+      project_id: projectId !== undefined && !isSubAction ? projectId : existing.project_id,
       status: status !== undefined ? status : existing.status,
       completed_at: existing.completed_at,
       notes: notes !== undefined ? notes : existing.notes,
@@ -83,9 +86,23 @@ module.exports = function actionsRouter(db) {
       next.quick_done = 0;
     }
 
-    db.prepare(
-      'UPDATE actions SET text = ?, context = ?, project_id = ?, status = ?, completed_at = ?, notes = ?, due_date = ?, quick_done = ? WHERE id = ?'
-    ).run(next.text, next.context, next.project_id, next.status, next.completed_at, next.notes, next.due_date, next.quick_done, id);
+    db.transaction(() => {
+      db.prepare(
+        'UPDATE actions SET text = ?, context = ?, project_id = ?, status = ?, completed_at = ?, notes = ?, due_date = ?, quick_done = ? WHERE id = ?'
+      ).run(next.text, next.context, next.project_id, next.status, next.completed_at, next.notes, next.due_date, next.quick_done, id);
+      // Moving a top-level action to another project takes its whole
+      // subtree with it.
+      if (next.project_id !== existing.project_id) {
+        db.prepare(
+          `WITH RECURSIVE sub(id) AS (
+             SELECT id FROM actions WHERE parent_action_id = ?
+             UNION ALL
+             SELECT a.id FROM actions a JOIN sub ON a.parent_action_id = sub.id
+           )
+           UPDATE actions SET project_id = ? WHERE id IN (SELECT id FROM sub)`
+        ).run(id, next.project_id);
+      }
+    })();
 
     res.json({ state: getFullState(db) });
   });

@@ -77,6 +77,13 @@ compatibility contract.
   access — see "Voice notes" in the README for the Tailscale Serve setup.
 
 ### Fixed
+- Moving an action to another project left its sub-actions on the old
+  project, which threw off the project filter and stalled-project warnings.
+  The whole subtree now moves with it, and a projectId sent for a sub-action
+  is ignored (it always follows its top-level action). On first start-up
+  after this update, any sub-actions already stranded this way are moved
+  back onto their top-level action's project (only `project_id` changes;
+  nothing is added or removed, and the start-up backup is taken first).
 - The server's error handler reported every middleware error as a 500,
   including client errors like an oversized request body (413). It now keeps
   the original 4xx status.
