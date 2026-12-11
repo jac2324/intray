@@ -10,6 +10,12 @@ compatibility contract.
 ## [Unreleased]
 
 ### Added
+- **Automatic backups.** The server saves an encrypted snapshot of the
+  database to `data/backups/` on every start-up (before any upgrade touches
+  it; last 5 kept) and once a day (last 14 kept), using `VACUUM INTO` so it
+  is safe while the app is in use. Each snapshot is checked — encrypted,
+  opens with the key, passes an integrity check — before it is kept. The
+  Review tab shows when the last one was taken. README has restore steps.
 - **Automated tests** (`npm test`, using Node's built-in test runner — no new
   dependencies). They run the real server against a throwaway encrypted
   database, never `.env` or `data/`. Covers upgrading a database made by

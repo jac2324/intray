@@ -36,6 +36,7 @@ const json = (obj) => JSON.stringify(obj);
 export const api = {
   // --- bootstrap / auth ---
   getState: () => request('/state'),
+  getInfo: () => request('/info'),
   authStatus: () => request('/auth/status'),
   login: (password) => request('/auth/login', { method: 'POST', body: json({ password }) }),
   logout: () => request('/auth/logout', { method: 'POST' }),

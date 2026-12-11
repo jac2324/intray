@@ -3,12 +3,13 @@
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3-multiple-ciphers');
+const { trySnapshot } = require('./backup');
 
 const DEFAULT_CONTEXTS = ['Calls', 'Errands', 'Computer', 'Home', 'Office', 'Anywhere'];
 
 const HEX_KEY_RE = /^[0-9a-fA-F]{64}$/;
 
-function openDatabase({ dataDir, encryptionKey }) {
+function openDatabase({ dataDir, encryptionKey, backupOnOpen = true }) {
   if (!encryptionKey) {
     throw new Error(
       'DB_ENCRYPTION_KEY is not set. Generate one with `openssl rand -hex 32`, ' +
@@ -51,6 +52,12 @@ function openDatabase({ dataDir, encryptionKey }) {
 
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
+
+  // Snapshot an existing database before the schema and migrations below
+  // get a chance to change it. A failed snapshot is logged, not fatal.
+  if (!isNewFile && backupOnOpen) {
+    trySnapshot(db, { dataDir, encryptionKey, kind: 'startup' });
+  }
 
   const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
   db.exec(schema);

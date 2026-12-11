@@ -6,6 +6,7 @@ const path = require('path');
 
 const { openDatabase } = require('./db');
 const { createApp } = require('./app');
+const { startDailyBackups, listBackups } = require('./backup');
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.resolve(process.cwd(), process.env.DATA_DIR || './data');
@@ -27,7 +28,20 @@ if (!AUTH_PASSWORD) {
   );
 }
 
-const app = createApp({ db, dataDir: DATA_DIR, authPassword: AUTH_PASSWORD });
+startDailyBackups(db, { dataDir: DATA_DIR, encryptionKey: DB_ENCRYPTION_KEY });
+
+const app = createApp({
+  db,
+  dataDir: DATA_DIR,
+  authPassword: AUTH_PASSWORD,
+  appInfo: () => {
+    const backups = listBackups(DATA_DIR);
+    return {
+      lastBackupAt: backups.length ? backups[0].takenAt : null,
+      backupCount: backups.length,
+    };
+  },
+});
 
 app.listen(PORT, () => {
   console.log(`[intray] listening on http://localhost:${PORT}`);

@@ -149,6 +149,31 @@ implications:
 
 ## Backing up and restoring your data
 
+### Automatic backups
+
+While it runs, Intray saves encrypted snapshots of the database into
+`data/backups/`:
+
+- **On every start-up**, before any upgrade can change the database (the
+  last 5 are kept) — so a deploy always leaves a copy of the database as it
+  was just before.
+- **Once a day** (the last 14 are kept).
+
+Each snapshot is a complete copy taken safely while the app is in use,
+encrypted with the same `DB_ENCRYPTION_KEY`. Before keeping one, Intray
+checks it is encrypted, opens with the key, and passes SQLite's integrity
+check; a bad copy is deleted and the failure logged. The bottom of the
+**Review** tab shows when the last one was taken (in rust if it's been over
+two days). These snapshots sit on the same disk as the live database, so
+they protect against mistakes and bad upgrades but not a failed disk or SD
+card — copy `data/backups/` to another machine for that.
+
+**Restore from a snapshot:** stop the app, move `data/intray.db` (and any
+`intray.db-wal` / `intray.db-shm`) somewhere safe, copy the snapshot you want
+to `data/intray.db`, and start the app again.
+
+### Manual backups
+
 The entire database is one file: `data/intray.db` (WAL mode also produces
 transient `intray.db-wal` / `intray.db-shm` files alongside it — for a clean
 backup, either stop the app first or use SQLite's online backup semantics;

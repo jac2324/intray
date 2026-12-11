@@ -6,3 +6,4 @@ data/.session-secret
 .env
 *.log
 .DS_Store
+data/backups/

@@ -10,7 +10,7 @@ const { getOrCreateSessionSecret, createAuthGate, createAuthRouter } = require('
 // from index.js (which reads .env, opens the real database and listens on
 // a port) so the automated tests can run the exact same app against a
 // throwaway database.
-function createApp({ db, dataDir, authPassword = '' }) {
+function createApp({ db, dataDir, authPassword = '', appInfo = () => ({}) }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json());
@@ -30,6 +30,10 @@ function createApp({ db, dataDir, authPassword = '' }) {
 
   app.use(createAuthGate(authPassword));
   app.use('/api/auth', createAuthRouter(authPassword));
+
+  // When the last automatic backup was taken (and, once the deploy script
+  // sets it, which version is running). Shown at the bottom of the Review tab.
+  app.get('/api/info', (req, res) => res.json(appInfo()));
 
   app.use('/api/state', require('./routes/stateRoute')(db));
   app.use('/api/inbox', require('./routes/inbox')(db));

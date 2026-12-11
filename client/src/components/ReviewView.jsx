@@ -1,6 +1,42 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Check, CheckCircle2, RotateCcw, Sparkles, ChevronDown, ChevronRight, Zap } from 'lucide-react';
 import { timeAgo, fmtDate } from './Shared.jsx';
+import { api } from '../api.js';
+
+const HOUR = 60 * 60 * 1000;
+
+function backupAge(ts) {
+  const diff = Date.now() - ts;
+  if (diff < HOUR) return 'less than an hour ago';
+  if (diff < 24 * HOUR) {
+    const h = Math.floor(diff / HOUR);
+    return `${h} hour${h !== 1 ? 's' : ''} ago`;
+  }
+  return timeAgo(ts);
+}
+
+// A quiet reassurance line at the bottom of the review: when the server last
+// saved an automatic backup. Turns rust-coloured if it's been over two days,
+// which means backups have stopped and something needs a look.
+function ServerStatus() {
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    let live = true;
+    api.getInfo().then((i) => live && setInfo(i)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!info) return null;
+  const stale = !info.lastBackupAt || Date.now() - info.lastBackupAt > 48 * HOUR;
+  return (
+    <div style={{ fontSize: 12, marginTop: 18, color: stale ? 'var(--rust)' : 'var(--ink-faint)' }}>
+      {info.lastBackupAt ? `Last automatic backup: ${backupAge(info.lastBackupAt)}` : 'No automatic backup yet'}
+      {stale && ' — backups may have stopped; check the server.'}
+      {info.version && <span style={{ color: 'var(--ink-faint)' }}> · version {info.version}</span>}
+    </div>
+  );
+}
 
 // What got done straight from the inbox ("Yes — do it now") since the last
 // review. Collapsed by default so it doesn't push the checklist down.
@@ -93,6 +129,8 @@ export default function ReviewView({ lastReview, reviewChecks, counts, quickDone
       <button className="btn btn-primary" style={{ marginTop: 20 }} onClick={onCompleteReview}>
         <CheckCircle2 size={15} /> Complete weekly review
       </button>
+
+      <ServerStatus />
     </div>
   );
 }
