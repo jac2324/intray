@@ -6,3 +6,5 @@ data
 .env
 .git
 *.log
+server/test
+client/test

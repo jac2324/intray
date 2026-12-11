@@ -29,6 +29,7 @@ built React frontend, backed by a single encrypted SQLite file.
 - [Voice notes](#voice-notes)
 - [Environment variables](#environment-variables)
 - [Project structure](#project-structure)
+- [Running the tests](#running-the-tests)
 - [Design decisions worth knowing about](#design-decisions-worth-knowing-about)
 - [Non-goals](#non-goals)
 
@@ -329,9 +330,11 @@ anything over 10 MB.
 ```
 GTD/
 ├── server/               Express API + SQLite (single deployable process)
+│   ├── test/             automated tests (npm test), each on a throwaway database
 │   └── src/
-│       ├── index.js      entry point, wires everything together
-│       ├── db.js         opens & encrypts the SQLite database
+│       ├── index.js      entry point: reads .env, opens the database, listens
+│       ├── app.js        builds the Express app (shared with the tests)
+│       ├── db.js         opens & encrypts the SQLite database, runs migrations
 │       ├── auth.js       session-cookie auth gate + login page
 │       ├── state.js      builds the full-state JSON bundle
 │       ├── schema.sql    table definitions
@@ -351,6 +354,23 @@ GTD/
                              was adapted from (kept for reference only — not
                              part of the running app)
 ```
+
+<br>
+
+## Running the tests
+
+```bash
+npm install
+npm test
+```
+
+The tests start the real server against a brand-new temporary database with
+a random key, so they never read `.env` or touch `data/`. The most important
+one (`server/test/migration.test.js`) builds a database the way the very
+first release did, fills it, and checks today's code opens it with every row
+intact — run it after any change to `schema.sql` or the migrations in
+`db.js`. GitHub runs the same tests on every push before building the
+Docker image.
 
 <br>
 

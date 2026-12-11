@@ -12,7 +12,8 @@
     "start": "node server/src/index.js",
     "dev:server": "node --watch server/src/index.js",
     "dev:client": "npm run dev -w client",
-    "dev": "concurrently -n server,client -c blue,magenta \"npm:dev:server\" \"npm:dev:client\""
+    "dev": "concurrently -n server,client -c blue,magenta \"npm:dev:server\" \"npm:dev:client\"",
+    "test": "node --test \"server/test/*.test.js\" \"client/test/*.test.js\""
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

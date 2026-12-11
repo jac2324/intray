@@ -10,6 +10,13 @@ compatibility contract.
 ## [Unreleased]
 
 ### Added
+- **Automated tests** (`npm test`, using Node's built-in test runner — no new
+  dependencies). They run the real server against a throwaway encrypted
+  database, never `.env` or `data/`. Covers upgrading a database made by
+  1.0.0 with every row intact, encryption on disk, the clarify flow, voice
+  notes, actions and sign-in. GitHub now runs them on every push, before
+  the Docker image is built. The server's start-up file was split
+  (`index.js` → `app.js`) so the tests can use the exact same app.
 - **History for "done in under 2 minutes".** Answering "Yes — do it now" in
   the clarify flow used to delete the inbox item with no trace. It's now
   kept as an already-completed action: it shows in "Recently completed" on
