@@ -114,6 +114,9 @@ compatibility contract.
   whole request before touching anything. The app's own buttons never sent
   such values; this guards against bugs and stray requests. Typed captures
   may be up to 20,000 characters, so a long one is never dropped.
+- Editing an action that had no context silently gave it the first context
+  ("Calls"). It now keeps "no context", and every context picker has a
+  **No context** choice, so a context can also be cleared.
 - **Typed captures could be lost.** If the phone couldn't reach the server
   (VPN dropped, Pi rebooting), a typed capture was cleared from the box and
   then thrown away with only a brief error. Typed captures now go through

@@ -67,7 +67,9 @@ export default function ActionRow({
   const [editing, setEditing] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [text, setText] = useState(action.text);
-  const [context, setContext] = useState(action.context || contexts[0] || '');
+  // An action with no context stays that way when edited (it used to be
+  // given the first context, "Calls", without asking).
+  const [context, setContext] = useState(action.context || '');
   const [projectId, setProjectId] = useState(action.projectId ? String(action.projectId) : '');
   const [notes, setNotes] = useState(action.notes || '');
   const [dueDate, setDueDate] = useState(action.dueDate || '');
@@ -82,7 +84,7 @@ export default function ActionRow({
 
   const startEdit = () => {
     setText(action.text);
-    setContext(action.context || contexts[0] || '');
+    setContext(action.context || '');
     setProjectId(action.projectId ? String(action.projectId) : '');
     setNotes(action.notes || '');
     setDueDate(action.dueDate || '');

@@ -9,12 +9,21 @@ export default function ContextPicker({ contexts, value, onChange, onAddContext 
 
   return (
     <div className="chip-picker" style={{ marginBottom: 10 }}>
+      <button
+        type="button"
+        className={`chip-option${!value ? ' selected' : ''}`}
+        onClick={() => onChange('')}
+        aria-pressed={!value}
+      >
+        No context
+      </button>
       {contexts.map((c) => (
         <button
           key={c}
           type="button"
           className={`chip-option${value === c ? ' selected' : ''}`}
           onClick={() => onChange(c)}
+          aria-pressed={value === c}
         >
           {c}
         </button>
