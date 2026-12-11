@@ -227,6 +227,7 @@ export function useGtdData() {
     addProject: (payload) => mutate(() => api.addProject(payload)),
     editProject: (id, patch) => mutate(() => api.updateProject(id, patch)),
     completeProject: (id) => mutate(() => api.completeProject(id)),
+    reopenProject: (id) => mutate(() => api.reopenProject(id)),
 
     addWaiting: (payload) => mutate(() => api.addWaiting(payload)),
     convertWaiting: (id, payload) => mutate(() => api.convertWaiting(id, payload)),

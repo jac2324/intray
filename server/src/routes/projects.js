@@ -55,6 +55,15 @@ module.exports = function projectsRouter(db) {
     res.json({ state: getFullState(db) });
   });
 
+  // Undo for "Mark project complete".
+  router.post('/:id/reopen', (req, res) => {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM projects WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ error: 'project not found' });
+    db.prepare("UPDATE projects SET status = 'active', completed_at = NULL WHERE id = ?").run(id);
+    res.json({ state: getFullState(db) });
+  });
+
   router.delete('/:id', (req, res) => {
     db.prepare('DELETE FROM projects WHERE id = ?').run(req.params.id);
     res.json({ state: getFullState(db) });

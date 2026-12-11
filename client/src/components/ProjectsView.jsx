@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { FolderKanban, ChevronDown, ChevronRight, AlertTriangle, CheckCircle2, Plus, Pencil, CalendarDays } from 'lucide-react';
+import { FolderKanban, ChevronDown, ChevronRight, AlertTriangle, CheckCircle2, Plus, Pencil, CalendarDays, RotateCcw } from 'lucide-react';
 import AddActionForm from './AddActionForm.jsx';
 import ActionRow from './ActionRow.jsx';
-import { EmptyState, fmtDueDate, isOverdue } from './Shared.jsx';
+import { EmptyState, fmtDate, fmtDueDate, isOverdue } from './Shared.jsx';
 import { getOpenListRoots, getAncestorChain } from '../utils/actionTree.js';
 
 function EditProjectForm({ project, onSave, onCancel }) {
@@ -109,7 +109,18 @@ function ProjectRow({ project, actions, contexts, onCompleteProject, onEditProje
                 <button className="btn btn-ghost btn-sm" onClick={() => setEditing(true)}>
                   <Pencil size={13} /> Edit project
                 </button>
-                <button className="btn btn-ghost btn-sm" onClick={() => onCompleteProject(project.id)}>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    const open = actions.filter((a) => a.projectId === project.id && a.status === 'next').length;
+                    const note = open
+                      ? `\n\nIt still has ${open} open action${open !== 1 ? 's' : ''}. ${open !== 1 ? 'They stay' : 'It stays'} in Next Actions until you complete or delete ${open !== 1 ? 'them' : 'it'}.`
+                      : '';
+                    if (window.confirm(`Mark "${project.name}" complete?${note}\n\nYou can reopen it from "Completed projects".`)) {
+                      onCompleteProject(project.id);
+                    }
+                  }}
+                >
                   <CheckCircle2 size={13} /> Mark project complete
                 </button>
               </div>
@@ -145,7 +156,41 @@ function NewProjectForm({ onAdd }) {
   );
 }
 
-export default function ProjectsView({ projects, actions, contexts, onAdd, onCompleteProject, onEditProject, onCompleteAction, onDeleteAction, onEditAction, onAddAction, onAddSubAction, onAddContext }) {
+// Completed projects, newest first, each with a Reopen button. Collapsed by
+// default, and always shown with its count so it stays discoverable.
+function CompletedProjects({ projects, onReopen }) {
+  const [open, setOpen] = useState(false);
+  const done = projects
+    .filter((p) => p.status === 'completed')
+    .sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
+  return (
+    <div style={{ marginTop: 20 }}>
+      <button className="btn btn-ghost btn-sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />} Completed projects ({done.length})
+      </button>
+      {open &&
+        (done.length === 0 ? (
+          <div style={{ fontSize: 13, color: 'var(--ink-soft)', marginTop: 8, padding: '4px 2px' }}>
+            Nothing completed yet — projects you mark complete will show up here.
+          </div>
+        ) : (
+          done.map((p) => (
+            <div key={p.id} className="card row" style={{ justifyContent: 'space-between', marginTop: 8 }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ textDecoration: 'line-through', opacity: 0.75 }}>{p.name}</div>
+                <div style={{ fontSize: 11, color: 'var(--ink-faint)', marginTop: 2 }}>Completed {fmtDate(p.completedAt)}</div>
+              </div>
+              <button className="btn btn-sm" onClick={() => onReopen(p.id)}>
+                <RotateCcw size={13} /> Reopen
+              </button>
+            </div>
+          ))
+        ))}
+    </div>
+  );
+}
+
+export default function ProjectsView({ projects, actions, contexts, onAdd, onCompleteProject, onReopenProject, onEditProject, onCompleteAction, onDeleteAction, onEditAction, onAddAction, onAddSubAction, onAddContext }) {
   const active = projects.filter((p) => p.status === 'active');
   return (
     <div>
@@ -172,6 +217,7 @@ export default function ProjectsView({ projects, actions, contexts, onAdd, onCom
           />
         ))
       )}
+      <CompletedProjects projects={projects} onReopen={onReopenProject} />
     </div>
   );
 }

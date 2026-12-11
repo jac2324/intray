@@ -5,7 +5,7 @@ import ActionRow from './ActionRow.jsx';
 import { EmptyState, fmtDate } from './Shared.jsx';
 import { getAncestorChain, getOpenListRoots } from '../utils/actionTree.js';
 
-export default function NextActionsView({ actions, projects, contexts, onComplete, onUndo, onDelete, onEdit, onAdd, onAddSubAction, onAddContext }) {
+export default function NextActionsView({ actions, projects, allProjects = projects, contexts, onComplete, onUndo, onDelete, onEdit, onAdd, onAddSubAction, onAddContext }) {
   const [projectFilter, setProjectFilter] = useState('');
   const [showHistory, setShowHistory] = useState(false);
 
@@ -29,7 +29,13 @@ export default function NextActionsView({ actions, projects, contexts, onComplet
     grouped[key].push(a);
   });
   const contextOrder = [...contexts.filter((c) => grouped[c]), ...Object.keys(grouped).filter((k) => !contexts.includes(k))];
-  const projectName = (id) => (projects.find((p) => p.id === id) || {}).name;
+  // Looked up across all projects, not just active ones, so an action whose
+  // project was completed still shows that project's name.
+  const projectName = (id) => {
+    const p = allProjects.find((x) => x.id === id);
+    if (!p) return '';
+    return p.status === 'completed' ? `${p.name} (completed)` : p.name;
+  };
 
   // History: root completions show individually; completions of a
   // sub-action are grouped under their immediate parent (with a full
@@ -114,7 +120,7 @@ export default function NextActionsView({ actions, projects, contexts, onComplet
                   <div>
                     <span style={{ textDecoration: 'line-through' }}>{entry.action.text}</span>
                     {entry.action.quickDone && <span className="chip" style={{ marginLeft: 8 }}>2-min</span>}
-                    {entry.action.projectId &&<span className="chip project" style={{ marginLeft: 8 }}>{projectName(entry.action.projectId)}</span>}
+                    {entry.action.projectId && <span className="chip project" style={{ marginLeft: 8 }}>{projectName(entry.action.projectId)}</span>}
                     <div style={{ fontSize: 11, color: 'var(--ink-faint)', marginTop: 2 }}>Completed {fmtDate(entry.action.completedAt)}</div>
                   </div>
                   <button className="btn btn-ghost btn-sm" onClick={() => onUndo(entry.action.id)}>Undo</button>

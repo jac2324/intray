@@ -74,6 +74,7 @@ export const api = {
   addProject: ({ name, outcome }) => request('/projects', { method: 'POST', body: json({ name, outcome }) }),
   updateProject: (id, patch) => request(`/projects/${id}`, { method: 'PATCH', body: json(patch) }),
   completeProject: (id) => request(`/projects/${id}/complete`, { method: 'POST' }),
+  reopenProject: (id) => request(`/projects/${id}/reopen`, { method: 'POST' }),
   deleteProject: (id) => request(`/projects/${id}`, { method: 'DELETE' }),
 
   // --- waiting for ---

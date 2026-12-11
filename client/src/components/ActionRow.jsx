@@ -129,6 +129,12 @@ export default function ActionRow({
         {canPickProject && (
           <select className="text-input" style={{ width: '100%', marginBottom: 10 }} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
             <option value="">No project</option>
+            {/* The picker lists active projects; keep the action's current
+                project selectable even if it has been completed, so saving
+                an edit never quietly drops it. */}
+            {action.projectId && !projects.some((p) => p.id === action.projectId) && (
+              <option value={action.projectId}>{projectName ? projectName(action.projectId) : 'Current project'}</option>
+            )}
             {projects.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}

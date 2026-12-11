@@ -75,8 +75,15 @@ compatibility contract.
   on its own later (surviving app restarts), with an idempotency key so a
   retried upload can't create a duplicate. Requires HTTPS for microphone
   access — see "Voice notes" in the README for the Tailscale Serve setup.
+- **Completed projects** list at the bottom of the Projects tab (newest
+  first, collapsible), each with a **Reopen** button. "Mark project
+  complete" now asks first, and says how many open actions the project
+  still has (they stay in Next Actions).
 
 ### Fixed
+- Actions belonging to a completed project showed a blank project label in
+  Next Actions; they now show the name, marked "(completed)". Editing such
+  an action no longer quietly removes its project.
 - Completing an action hid any of its sub-actions that were still open:
   they were only reachable by expanding the parent, which no longer
   appeared in any list (the tab badge still counted them). Such sub-actions

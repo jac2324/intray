@@ -121,6 +121,7 @@ export default function App() {
           <NextActionsView
             actions={data.actions}
             projects={activeProjects}
+            allProjects={data.projects}
             contexts={data.contexts}
             onComplete={gtd.completeAction}
             onUndo={gtd.undoAction}
@@ -138,6 +139,7 @@ export default function App() {
             contexts={data.contexts}
             onAdd={(name, outcome) => gtd.addProject({ name, outcome })}
             onCompleteProject={gtd.completeProject}
+            onReopenProject={gtd.reopenProject}
             onEditProject={gtd.editProject}
             onCompleteAction={gtd.completeAction}
             onDeleteAction={gtd.deleteAction}
