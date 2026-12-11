@@ -7,11 +7,17 @@ const path = require('path');
 const { openDatabase } = require('./db');
 const { createApp } = require('./app');
 const { startDailyBackups, listBackups } = require('./backup');
+const { makeDataDirPrivate } = require('./permissions');
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.resolve(process.cwd(), process.env.DATA_DIR || './data');
 const AUTH_PASSWORD = process.env.AUTH_PASSWORD || '';
 const DB_ENCRYPTION_KEY = process.env.DB_ENCRYPTION_KEY || '';
+
+// Anything the server creates from here on (database working files,
+// backups, the session secret) is readable by its owner only.
+process.umask(0o077);
+makeDataDirPrivate(DATA_DIR);
 
 let db;
 try {

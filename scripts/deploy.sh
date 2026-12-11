@@ -66,6 +66,22 @@ echo "Code in this folder:  $(git log -1 --format='%h %s' HEAD)"
 echo "Newest on GitHub:     $(git log -1 --format='%h %s' '@{u}')"
 echo "App currently built:  ${RUNNING_VERSION:-unknown}"
 
+# .env holds the database key, and backup folders hold a full copy of your
+# (encrypted) data and the login-cookie secret: keep them owner-only. The
+# app itself does the same for data/ each time it starts.
+step "Making the key file and backup folders private"
+if [ -f .env ]; then
+  if [ -O .env ]; then
+    chmod 600 .env
+  else
+    echo "Note: .env isn't owned by $(id -un), so its permissions were left alone."
+  fi
+fi
+for d in "$BACKUP_ROOT"/intray-backup-*; do
+  if [ -d "$d" ] && [ -O "$d" ]; then chmod 700 "$d"; fi
+done
+ls -ld .env "$BACKUP_ROOT"/intray-backup-* 2>/dev/null || true
+
 if [ "$OLD_COMMIT" = "$NEW_COMMIT" ] && [ "${RUNNING_VERSION%% *}" = "$OLD_COMMIT" ]; then
   step "Already up to date — nothing to do."
   exit 0
@@ -91,6 +107,7 @@ BACKUP_DIR="$BACKUP_ROOT/intray-backup-$(date +%Y%m%d-%H%M%S)"
 step "Backing up the data folder to $BACKUP_DIR"
 if [ -n "$SUDO" ]; then echo "(It may ask for your Pi password. Nothing shows while you type it — that's normal.)"; fi
 $SUDO cp -a data "$BACKUP_DIR"
+$SUDO chmod 700 "$BACKUP_DIR"
 if ! $SUDO test -s "$BACKUP_DIR/intray.db"; then
   false # triggers restart_old
 fi

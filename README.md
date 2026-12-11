@@ -178,6 +178,12 @@ implications:
 
 ## Backing up and restoring your data
 
+Everything in `data/` is private to the account that owns it: each time
+the server starts it makes the folder owner-only (`700`) and its own files
+in it (database, `.session-secret`, backups) owner-only (`600`). Because
+the container runs as root, copying the folder by hand needs `sudo`, as
+`scripts/deploy.sh` does.
+
 ### Automatic backups
 
 While it runs, Intray saves encrypted snapshots of the database into

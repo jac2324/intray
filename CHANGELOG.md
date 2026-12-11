@@ -86,6 +86,16 @@ compatibility contract.
   complete" now asks first, and says how many open actions the project
   still has (they stay in Next Actions).
 
+### Security
+- **The data folder is now private to its owner.** On start-up the server
+  makes `data/` owner-only (`700`) and the database, its working files,
+  `.session-secret` and the automatic backups owner-only (`600`), and
+  anything it creates later is private too. Before, depending on how the
+  folder was set up, other accounts on the server could read the
+  login-cookie secret or replace files. Other files in `data/` are left
+  alone. `scripts/deploy.sh` likewise makes `.env` (which holds the
+  database key) and every `~/intray-backup-*` folder owner-only.
+
 ### Fixed
 - **Typed captures could be lost.** If the phone couldn't reach the server
   (VPN dropped, Pi rebooting), a typed capture was cleared from the box and
