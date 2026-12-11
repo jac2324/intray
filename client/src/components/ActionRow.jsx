@@ -57,6 +57,7 @@ export default function ActionRow({
   projectName,
   depth = 0,
   hideProjectPicker = false,
+  crumb = null,
   onComplete,
   onDelete,
   onEdit,
@@ -75,6 +76,9 @@ export default function ActionRow({
   const openChildren = children.filter((a) => a.status === 'next');
   const hasNotes = !!(action.notes && action.notes.trim());
   const overdue = action.status === 'next' && isOverdue(action.dueDate);
+  // A sub-action's project always follows its top-level action, so it is
+  // never offered here (the server ignores it too).
+  const canPickProject = !hideProjectPicker && action.parentActionId == null;
 
   const startEdit = () => {
     setText(action.text);
@@ -90,7 +94,7 @@ export default function ActionRow({
     onEdit(action.id, {
       text: text.trim(),
       context,
-      projectId: hideProjectPicker ? action.projectId : projectId ? Number(projectId) : null,
+      projectId: !canPickProject ? action.projectId : projectId ? Number(projectId) : null,
       notes: notes.trim(),
       dueDate: dueDate || null,
     });
@@ -122,7 +126,7 @@ export default function ActionRow({
           autoFocus
         />
         <ContextPicker contexts={contexts} value={context} onChange={setContext} onAddContext={onAddContext} />
-        {!hideProjectPicker && (
+        {canPickProject && (
           <select className="text-input" style={{ width: '100%', marginBottom: 10 }} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
             <option value="">No project</option>
             {projects.map((p) => (
@@ -162,6 +166,11 @@ export default function ActionRow({
   return (
     <div style={{ marginLeft: depth * INDENT_PER_LEVEL }}>
       <div className="card">
+        {crumb && (
+          <div style={{ fontSize: 11, color: 'var(--ink-soft)', marginBottom: 6 }}>
+            under: {crumb} <span style={{ color: 'var(--sage)' }}>(done)</span>
+          </div>
+        )}
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <div className="row row-wrap" style={{ minWidth: 0, rowGap: 4 }}>
             <button

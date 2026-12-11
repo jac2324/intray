@@ -3,6 +3,7 @@ import { FolderKanban, ChevronDown, ChevronRight, AlertTriangle, CheckCircle2, P
 import AddActionForm from './AddActionForm.jsx';
 import ActionRow from './ActionRow.jsx';
 import { EmptyState, fmtDueDate, isOverdue } from './Shared.jsx';
+import { getOpenListRoots, getAncestorChain } from '../utils/actionTree.js';
 
 function EditProjectForm({ project, onSave, onCancel }) {
   const [name, setName] = useState(project.name);
@@ -39,7 +40,9 @@ function ProjectRow({ project, actions, contexts, onCompleteProject, onEditProje
   // means genuinely nothing to do, at any depth: a project whose root
   // action is done but still has an open sub-action underneath it isn't
   // stalled, since there's still a real next physical step.
-  const projectActions = actions.filter((a) => a.projectId === project.id && a.status === 'next' && a.parentActionId == null);
+  const projectActions = getOpenListRoots(actions).filter((a) => a.projectId === project.id);
+  const crumbFor = (a) =>
+    a.parentActionId == null ? null : getAncestorChain(actions, a).map((x) => x.text).join(' › ') || null;
   const hasAnyOpenAction = actions.some((a) => a.projectId === project.id && a.status === 'next');
   const stalled = !hasAnyOpenAction;
   const overdue = project.status === 'active' && isOverdue(project.dueDate);
@@ -83,6 +86,7 @@ function ProjectRow({ project, actions, contexts, onCompleteProject, onEditProje
                     action={a}
                     allActions={actions}
                     contexts={contexts}
+                    crumb={crumbFor(a)}
                     hideProjectPicker
                     onComplete={onCompleteAction}
                     onDelete={onDeleteAction}

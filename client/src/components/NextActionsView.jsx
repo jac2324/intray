@@ -3,7 +3,7 @@ import { ListChecks, ChevronDown, ChevronRight } from 'lucide-react';
 import AddActionForm from './AddActionForm.jsx';
 import ActionRow from './ActionRow.jsx';
 import { EmptyState, fmtDate } from './Shared.jsx';
-import { getAncestorChain } from '../utils/actionTree.js';
+import { getAncestorChain, getOpenListRoots } from '../utils/actionTree.js';
 
 export default function NextActionsView({ actions, projects, contexts, onComplete, onUndo, onDelete, onEdit, onAdd, onAddSubAction, onAddContext }) {
   const [projectFilter, setProjectFilter] = useState('');
@@ -14,9 +14,13 @@ export default function NextActionsView({ actions, projects, contexts, onComplet
   // depth without needing to walk the tree.
   const matchesProject = (a) => !projectFilter || a.projectId === Number(projectFilter);
 
-  // Only root actions drive the main grouped list — sub-actions are only
-  // ever seen by expanding their parent.
-  const next = actions.filter((a) => a.status === 'next' && a.parentActionId == null && matchesProject(a));
+  // Top-level open actions drive the main grouped list — sub-actions are
+  // seen by expanding their parent, except an open sub-action whose parent
+  // is already done, which is listed here directly (labelled with where it
+  // came from) so it can't get lost.
+  const next = getOpenListRoots(actions).filter(matchesProject);
+  const crumbFor = (a) =>
+    a.parentActionId == null ? null : getAncestorChain(actions, a).map((x) => x.text).join(' › ') || null;
 
   const grouped = {};
   next.forEach((a) => {
@@ -79,6 +83,7 @@ export default function NextActionsView({ actions, projects, contexts, onComplet
                   contexts={contexts}
                   projects={projects}
                   projectName={projectName}
+                  crumb={crumbFor(a)}
                   onComplete={onComplete}
                   onDelete={onDelete}
                   onEdit={onEdit}

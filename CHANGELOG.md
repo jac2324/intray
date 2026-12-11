@@ -77,6 +77,12 @@ compatibility contract.
   access — see "Voice notes" in the README for the Tailscale Serve setup.
 
 ### Fixed
+- Completing an action hid any of its sub-actions that were still open:
+  they were only reachable by expanding the parent, which no longer
+  appeared in any list (the tab badge still counted them). Such sub-actions
+  are now listed directly in Next Actions and in their project, labelled
+  "under: Parent (done)". Editing a sub-action no longer offers a project
+  picker, since its project always follows its top-level action.
 - Moving an action to another project left its sub-actions on the old
   project, which threw off the project filter and stalled-project warnings.
   The whole subtree now moves with it, and a projectId sent for a sub-action
