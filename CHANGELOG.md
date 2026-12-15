@@ -95,6 +95,15 @@ compatibility contract.
   still has (they stay in Next Actions).
 
 ### Security
+- **Limit on password guesses.** 10 wrong passwords from one device within
+  15 minutes locks that device out for the rest of the 15 minutes (50 in
+  total pauses all logins); both login screens say how long to wait.
+- **Login cookie marked `Secure` behind HTTPS** (Tailscale Serve), so it is
+  never sent over plain HTTP there.
+- **Browser security headers** on every response: a Content-Security-Policy
+  allowing only the app's own files (the login page's one inline script
+  carries a per-response nonce), plus nosniff, frame denial, no-referrer and
+  a Permissions-Policy allowing only the microphone.
 - **The data folder is now private to its owner.** On start-up the server
   makes `data/` owner-only (`700`) and the database, its working files,
   `.session-secret` and the automatic backups owner-only (`600`), and

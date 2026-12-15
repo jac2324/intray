@@ -277,6 +277,30 @@ login. Deleting `data/.session-secret` invalidates all sessions immediately
 (everyone just logs in again) — that's a quick way to force a re-login on
 every device if you ever want one.
 
+**Login protections:**
+
+- **Guess limit.** After 10 wrong passwords from one device within 15
+  minutes, that device is refused (even with the right password) until 15
+  minutes after the first of those guesses; 50 wrong passwords in total
+  within 15 minutes pauses logins for everyone. A correct password clears
+  the count, and restarting the app clears everything. Behind Tailscale
+  Serve all logins come through one address, so the limit then counts all
+  devices together.
+- **Secure cookie over HTTPS.** Behind HTTPS (e.g. Tailscale Serve, which
+  says so in `X-Forwarded-Proto`), the login cookie is marked `Secure`, so
+  the browser never sends it over plain HTTP.
+- **Browser security headers** on every page: a Content-Security-Policy
+  that only allows the app's own files (no outside scripts, frames or
+  connections), plus `X-Content-Type-Options`, `X-Frame-Options`,
+  `Referrer-Policy` and a `Permissions-Policy` that only allows the
+  microphone.
+
+**Who can reach it.** With Docker's default port mapping, port 3000 is open
+to every device on your home network as well as over Tailscale. Once you
+switch to HTTPS with Tailscale Serve (see "Voice notes need HTTPS"), the
+port can be limited to the server itself so that Tailscale is the only way
+in.
+
 <br>
 
 ## Reaching Intray from your phone

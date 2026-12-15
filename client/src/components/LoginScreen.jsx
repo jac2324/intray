@@ -17,7 +17,14 @@ export default function LoginScreen({ onLogin }) {
     try {
       await onLogin(password);
     } catch (e) {
-      setError('Incorrect password.');
+      if (e.status === 429) {
+        const m = (e.body && e.body.retryAfterMinutes) || 15;
+        setError(`Too many wrong passwords. Try again in ${m} minute${m === 1 ? '' : 's'}.`);
+      } else if (e.status === 401) {
+        setError('Incorrect password.');
+      } else {
+        setError("Couldn't reach the server — check your connection.");
+      }
     } finally {
       setBusy(false);
     }

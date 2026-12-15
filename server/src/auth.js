@@ -4,6 +4,8 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
+const { createLoginLimiter } = require('./security');
+
 // The session-signing secret is persisted next to the database (in the same
 // volume-mounted /data directory), generated once on first boot and reused
 // on every restart after that. Log in once and the session survives
@@ -37,7 +39,9 @@ function timingSafeEqual(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-const LOGIN_PAGE_HTML = `<!doctype html>
+// The login page. Its one inline script carries the response's CSP nonce
+// (see security.js); nothing else inline may run.
+const loginPageHtml = (nonce) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -84,7 +88,7 @@ const LOGIN_PAGE_HTML = `<!doctype html>
     <div class="error" id="err"></div>
     <button type="submit">Sign in</button>
   </form>
-  <script>
+  <script nonce="${nonce}">
     document.getElementById('f').addEventListener('submit', async (e) => {
       e.preventDefault();
       const password = document.getElementById('pw').value;
@@ -98,6 +102,10 @@ const LOGIN_PAGE_HTML = `<!doctype html>
         });
         if (res.ok) {
           window.location.href = '/';
+        } else if (res.status === 429) {
+          const body = await res.json().catch(() => ({}));
+          const m = body.retryAfterMinutes || 15;
+          errEl.textContent = 'Too many wrong passwords. Try again in ' + m + ' minute' + (m === 1 ? '' : 's') + '.';
         } else {
           errEl.textContent = 'Incorrect password.';
         }
@@ -118,11 +126,11 @@ function createAuthGate(authPassword) {
     if (req.path.startsWith('/api/')) {
       return res.status(401).json({ error: 'unauthorized' });
     }
-    return res.status(200).type('html').send(LOGIN_PAGE_HTML);
+    return res.status(200).type('html').send(loginPageHtml(res.locals.cspNonce || ''));
   };
 }
 
-function createAuthRouter(authPassword) {
+function createAuthRouter(authPassword, limiter = createLoginLimiter()) {
   const express = require('express');
   const router = express.Router();
 
@@ -130,15 +138,17 @@ function createAuthRouter(authPassword) {
     res.json({ authRequired: !!authPassword, authed: !authPassword || !!(req.session && req.session.authed) });
   });
 
-  router.post('/login', (req, res) => {
+  router.post('/login', limiter.check, (req, res) => {
     const { password } = req.body || {};
     if (!authPassword) {
       return res.json({ ok: true });
     }
     if (typeof password === 'string' && timingSafeEqual(password, authPassword)) {
+      limiter.succeeded(req);
       req.session.authed = true;
       return res.json({ ok: true });
     }
+    limiter.failed(req);
     return res.status(401).json({ error: 'invalid_password' });
   });
 

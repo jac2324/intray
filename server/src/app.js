@@ -5,14 +5,22 @@ const express = require('express');
 const cookieSession = require('cookie-session');
 
 const { getOrCreateSessionSecret, createAuthGate, createAuthRouter } = require('./auth');
+const { securityHeaders, createLoginLimiter } = require('./security');
 
 // Builds the Express app around an already-open database. Kept separate
 // from index.js (which reads .env, opens the real database and listens on
 // a port) so the automated tests can run the exact same app against a
 // throwaway database.
-function createApp({ db, dataDir, authPassword = '', appInfo = () => ({}) }) {
+function createApp({ db, dataDir, authPassword = '', appInfo = () => ({}), loginLimiter = createLoginLimiter() }) {
   const app = express();
   app.disable('x-powered-by');
+  // Behind HTTPS (Tailscale Serve) the app receives plain HTTP from the
+  // proxy, which says "https" in X-Forwarded-Proto. Trusting that lets the
+  // login cookie be marked Secure there. A faked header can only make the
+  // sender's own cookie Secure; the guess limit deliberately ignores
+  // forwarded addresses (see security.js), and nothing else uses req.ip.
+  app.set('trust proxy', true);
+  app.use(securityHeaders);
   app.use(express.json());
   app.use(
     cookieSession({
@@ -27,9 +35,14 @@ function createApp({ db, dataDir, authPassword = '', appInfo = () => ({}) }) {
       httpOnly: true,
     })
   );
+  // Over HTTPS, the login cookie is only ever sent over HTTPS.
+  app.use((req, res, next) => {
+    if (req.sessionOptions) req.sessionOptions.secure = req.secure;
+    next();
+  });
 
   app.use(createAuthGate(authPassword));
-  app.use('/api/auth', createAuthRouter(authPassword));
+  app.use('/api/auth', createAuthRouter(authPassword, loginLimiter));
 
   // When the last automatic backup was taken (and, once the deploy script
   // sets it, which version is running). Shown at the bottom of the Review tab.
