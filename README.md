@@ -294,6 +294,7 @@ every device if you ever want one.
   connections), plus `X-Content-Type-Options`, `X-Frame-Options`,
   `Referrer-Policy` and a `Permissions-Policy` that only allows the
   microphone.
+- If no password is set, the bottom of the **Review** tab says so in red.
 
 **Who can reach it.** With Docker's default port mapping, port 3000 is open
 to every device on your home network as well as over Tailscale. Once you

@@ -46,7 +46,9 @@ function createApp({ db, dataDir, authPassword = '', appInfo = () => ({}), login
 
   // When the last automatic backup was taken (and, once the deploy script
   // sets it, which version is running). Shown at the bottom of the Review tab.
-  app.get('/api/info', (req, res) => res.json(appInfo()));
+  // Also says whether a password is required, so the Review tab can warn
+  // when it isn't.
+  app.get('/api/info', (req, res) => res.json({ ...appInfo(), passwordRequired: !!authPassword }));
 
   app.use('/api/state', require('./routes/stateRoute')(db));
   app.use('/api/inbox', require('./routes/inbox')(db));

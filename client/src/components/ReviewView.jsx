@@ -34,6 +34,12 @@ function ServerStatus() {
       {info.lastBackupAt ? `Last automatic backup: ${backupAge(info.lastBackupAt)}` : 'No automatic backup yet'}
       {stale && ' — backups may have stopped; check the server.'}
       {info.version && <span style={{ color: 'var(--ink-faint)' }}> · version {info.version}</span>}
+      {info.passwordRequired === false && (
+        <div style={{ color: 'var(--rust)', marginTop: 6 }}>
+          No password is set: anyone who can reach this server can open and change Intray. Set AUTH_PASSWORD in the
+          server's .env (see "Password protection" in the README).
+        </div>
+      )}
     </div>
   );
 }

@@ -86,3 +86,13 @@ test('the login cookie is Secure behind HTTPS and not over plain HTTP', async (t
   const https = (await login({ 'X-Forwarded-Proto': 'https' })).headers.get('set-cookie');
   assert.match(https, /;\s*secure/i);
 });
+
+test('/api/info says whether a password is required', async (t) => {
+  const open = await startApp();
+  t.after(open.close);
+  assert.equal((await open.api('GET', '/api/info')).body.passwordRequired, false);
+  const locked = await startApp({ authPassword: 'pw' });
+  t.after(locked.close);
+  // Behind the password, info needs a login first.
+  assert.equal((await locked.api('GET', '/api/info')).status, 401);
+});
