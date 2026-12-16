@@ -9,6 +9,8 @@ compatibility contract.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
 ### Added
 - **Automatic backups.** The server saves an encrypted snapshot of the
   database to `data/backups/` on every start-up (before any upgrade touches
@@ -93,6 +95,10 @@ compatibility contract.
   first, collapsible), each with a **Reopen** button. "Mark project
   complete" now asks first, and says how many open actions the project
   still has (they stay in Next Actions).
+- **`INSTANCE_LABEL` setting.** A label such as `TEST COPY` in `.env` is
+  shown as a red banner on every screen (including the sign-in page) and
+  in the tab title, so a test or old copy can't be mistaken for the real
+  one.
 
 ### Changed
 - **Easier to use on a phone.** Edit, delete and sub-action buttons are now
@@ -112,6 +118,10 @@ compatibility contract.
   screen with the capture box, instead of "Loading your system…" forever.
   Captures wait on the device as usual, and the lists load by themselves
   once the server can be reached.
+
+### Removed
+- `intray-gtd.jsx`, the original 1,250-line browser-storage prototype. It
+  stays in the git history (it was never part of the running app).
 
 ### Security
 - **`BIND_ADDRESS` option (Docker).** Set `BIND_ADDRESS=127.0.0.1` in

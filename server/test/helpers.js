@@ -45,9 +45,9 @@ function openRaw(file, key) {
 
 // Starts the real app on a random free port against a throwaway database.
 // Returns { url, db, dataDir, key, api, close }.
-async function startApp({ authPassword = '', dataDir = makeTempDir(), key = newKey() } = {}) {
+async function startApp({ authPassword = '', instanceLabel = '', dataDir = makeTempDir(), key = newKey() } = {}) {
   const db = openDatabase({ dataDir, encryptionKey: key });
-  const app = createApp({ db, dataDir, authPassword });
+  const app = createApp({ db, dataDir, authPassword, instanceLabel });
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
   });

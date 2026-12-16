@@ -452,6 +452,8 @@ anything over 10 MB.
 | `DATA_DIR` | no | `./data` | Directory holding `intray.db`. In Docker this is fixed to `/data` (the volume mount point) regardless of this value. |
 | `DB_ENCRYPTION_KEY` | **yes** | — | 64-char hex key encrypting the database at rest. Generate with `openssl rand -hex 32`. No default — the server refuses to start without one. |
 | `AUTH_PASSWORD` | no | *(unset)* | If set, requires this password before any API/UI access. If unset, no authentication. |
+| `BIND_ADDRESS` | no | *(all addresses)* | Docker only. `127.0.0.1` opens the port to the server itself only, for use behind Tailscale Serve (see "Voice notes need HTTPS"). |
+| `INSTANCE_LABEL` | no | *(unset)* | A short label, e.g. `TEST COPY`, shown as a red banner on every screen and in the tab title, so a test or old copy can't be mistaken for the real one. Leave unset on the real one. |
 
 <br>
 
@@ -479,10 +481,7 @@ GTD/
 ├── data/                  SQLite file lives here (gitignored, volume-mounted in Docker)
 ├── Dockerfile              multi-stage: build client, then runtime image
 ├── docker-compose.yml
-├── .env.example
-└── intray-gtd.jsx          the original browser-storage prototype this app
-                             was adapted from (kept for reference only — not
-                             part of the running app)
+└── .env.example
 ```
 
 <br>

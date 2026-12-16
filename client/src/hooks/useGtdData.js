@@ -29,6 +29,7 @@ export function useGtdData() {
   // True when the app was opened but the server couldn't be reached, so
   // there is no data to show yet. App then shows a capture-only screen.
   const [offline, setOffline] = useState(false);
+  const [instanceLabel, setInstanceLabel] = useState('');
   const errorTimer = useRef(null);
   // Bumped whenever a change you made returns fresh data, so a background
   // refresh that started earlier can't put older data back on screen.
@@ -49,6 +50,7 @@ export function useGtdData() {
       const status = await api.authStatus();
       setAuthRequired(status.authRequired);
       setAuthed(status.authed);
+      setInstanceLabel(status.instanceLabel || '');
       if (!status.authed) {
         setLoading(false);
         return;
@@ -260,6 +262,7 @@ export function useGtdData() {
     authRequired,
     authed,
     offline,
+    instanceLabel,
     login,
     logout,
     reload: load,

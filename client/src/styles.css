@@ -492,6 +492,22 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
   .btn, .capture-btn, .capture-mic, .checkbox-btn, .tab-btn { transition: none !important; }
 }
 
+/* INSTANCE_LABEL banner, e.g. "TEST COPY" on a copy that isn't the real one.
+   Not sticky: the capture bar already sticks to the top. The tab title
+   carries the label too. */
+.instance-banner {
+  background: var(--rust);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-align: center;
+  padding: 6px 12px;
+  margin: 0 0 8px;
+}
+.center-screen .instance-banner { position: fixed; left: 0; right: 0; margin: 0; }
+
 /* Shown when the app is opened with no connection. */
 .offline-card { margin-top: 0; }
 .offline-card p { font-size: 13px; color: var(--ink-soft); margin: 8px 0 12px; line-height: 1.5; }

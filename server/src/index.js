@@ -40,6 +40,7 @@ const app = createApp({
   db,
   dataDir: DATA_DIR,
   authPassword: AUTH_PASSWORD,
+  instanceLabel: process.env.INSTANCE_LABEL || '',
   appInfo: () => {
     const backups = listBackups(DATA_DIR);
     return {

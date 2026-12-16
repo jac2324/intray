@@ -32,5 +32,5 @@ test('with no AUTH_PASSWORD the API is open', async (t) => {
   const app = await startApp();
   t.after(app.close);
   const r = await app.api('GET', '/api/auth/status');
-  assert.deepEqual(r.body, { authRequired: false, authed: true, https: false });
+  assert.deepEqual(r.body, { authRequired: false, authed: true, https: false, instanceLabel: '' });
 });

@@ -41,12 +41,22 @@ function timingSafeEqual(a, b) {
 
 // The login page. Its one inline script carries the response's CSP nonce
 // (see security.js); nothing else inline may run.
-const loginPageHtml = (nonce) => `<!doctype html>
+const escapeHtml = (v) =>
+  String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// INSTANCE_LABEL (e.g. "TEST COPY") from .env: shown as a banner on every
+// screen so a copy can never be mistaken for the real one. Trimmed and
+// limited to 40 characters.
+function cleanLabel(label) {
+  return String(label || '').trim().slice(0, 40);
+}
+
+const loginPageHtml = (nonce, label = '') => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Intray — Sign in</title>
+<title>${label ? `${escapeHtml(label)} · ` : ''}Intray — Sign in</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -78,10 +88,15 @@ const loginPageHtml = (nonce) => `<!doctype html>
   button:hover { background: #33497f; }
   button:focus-visible { outline: 2px solid #20242C; outline-offset: 2px; }
   .error { font-size: 12px; color: #B5573C; margin: -4px 0 10px; min-height: 14px; }
+  .banner {
+    position: fixed; top: 0; left: 0; right: 0; background: #B5573C; color: #fff; text-align: center;
+    font: 700 13px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.08em; padding: 6px 12px;
+  }
 </style>
 </head>
 <body>
-  <form class="card" id="f">
+${label ? `  <div class="banner">${escapeHtml(label)}</div>
+` : ''}  <form class="card" id="f">
     <h1>Intray</h1>
     <p>Enter your password to continue.</p>
     <input type="password" id="pw" name="password" placeholder="Password" autofocus autocomplete="current-password" />
@@ -117,7 +132,8 @@ const loginPageHtml = (nonce) => `<!doctype html>
 </body>
 </html>`;
 
-function createAuthGate(authPassword) {
+function createAuthGate(authPassword, instanceLabel = '') {
+  const label = cleanLabel(instanceLabel);
   return function authGate(req, res, next) {
     if (!authPassword) return next();
     if (req.path === '/api/auth/login') return next();
@@ -129,11 +145,12 @@ function createAuthGate(authPassword) {
     // no-store: the service worker (and browser) must never keep this page,
     // or it could be shown in place of the app after you log in.
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).type('html').send(loginPageHtml(res.locals.cspNonce || ''));
+    return res.status(200).type('html').send(loginPageHtml(res.locals.cspNonce || '', label));
   };
 }
 
-function createAuthRouter(authPassword, limiter = createLoginLimiter()) {
+function createAuthRouter(authPassword, limiter = createLoginLimiter(), instanceLabel = '') {
+  const label = cleanLabel(instanceLabel);
   const express = require('express');
   const router = express.Router();
 
@@ -145,6 +162,7 @@ function createAuthRouter(authPassword, limiter = createLoginLimiter()) {
       // such as Tailscale Serve that says so). When true, the login cookie
       // is marked Secure.
       https: req.secure,
+      instanceLabel: label,
     });
   });
 

@@ -37,13 +37,20 @@ export default function App() {
 
   useEffect(() => () => pulseTimer.current && clearTimeout(pulseTimer.current), []);
 
+  // INSTANCE_LABEL (e.g. "TEST COPY") marks a copy that isn't the real one.
+  useEffect(() => {
+    document.title = gtd.instanceLabel ? `${gtd.instanceLabel} · Intray` : 'Intray';
+  }, [gtd.instanceLabel]);
+  const banner = gtd.instanceLabel ? <div className="instance-banner">{gtd.instanceLabel}</div> : null;
+
   if (gtd.loading) return <LoadingScreen />;
-  if (!gtd.authed) return <LoginScreen onLogin={gtd.login} />;
+  if (!gtd.authed) return <LoginScreen onLogin={gtd.login} banner={banner} />;
   if (!gtd.data && gtd.offline) {
     // Opened with no connection: you can still capture (it waits on this
     // device); the lists load as soon as the server can be reached.
     return (
       <div className="gtd-app">
+        {banner}
         <header className="gtd-header">
           <h1 className="gtd-title">Intray</h1>
         </header>
@@ -121,6 +128,7 @@ export default function App() {
 
   return (
     <div className="gtd-app">
+      {banner}
       <header className="gtd-header">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <div>

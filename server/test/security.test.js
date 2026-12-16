@@ -125,3 +125,17 @@ test('/api/auth/status says whether the connection counts as HTTPS', async (t) =
   const proxied = await (await fetch(`${app.url}/api/auth/status`, { headers: { 'X-Forwarded-Proto': 'https' } })).json();
   assert.equal(proxied.https, true);
 });
+
+test('INSTANCE_LABEL shows on the login page and in /api/auth/status, escaped', async (t) => {
+  const app = await startApp({ authPassword: 'pw', instanceLabel: '  TEST <b>COPY</b>  ' });
+  t.after(app.close);
+  const html = await (await fetch(`${app.url}/`)).text();
+  assert.ok(html.includes('<div class="banner">TEST &lt;b&gt;COPY&lt;/b&gt;</div>'));
+  assert.ok(!html.includes('<b>COPY</b>'));
+  const status = await (await fetch(`${app.url}/api/auth/status`)).json();
+  assert.equal(status.instanceLabel, 'TEST <b>COPY</b>');
+
+  const plain = await startApp({ authPassword: 'pw' });
+  t.after(plain.close);
+  assert.ok(!(await (await fetch(`${plain.url}/`)).text()).includes('class="banner"'));
+});

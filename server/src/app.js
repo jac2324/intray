@@ -11,7 +11,7 @@ const { securityHeaders, createLoginLimiter } = require('./security');
 // from index.js (which reads .env, opens the real database and listens on
 // a port) so the automated tests can run the exact same app against a
 // throwaway database.
-function createApp({ db, dataDir, authPassword = '', appInfo = () => ({}), loginLimiter = createLoginLimiter() }) {
+function createApp({ db, dataDir, authPassword = '', instanceLabel = '', appInfo = () => ({}), loginLimiter = createLoginLimiter() }) {
   const app = express();
   app.disable('x-powered-by');
   // Behind HTTPS (Tailscale Serve) the app receives plain HTTP from the
@@ -47,8 +47,8 @@ function createApp({ db, dataDir, authPassword = '', appInfo = () => ({}), login
     next();
   });
 
-  app.use(createAuthGate(authPassword));
-  app.use('/api/auth', createAuthRouter(authPassword, loginLimiter));
+  app.use(createAuthGate(authPassword, instanceLabel));
+  app.use('/api/auth', createAuthRouter(authPassword, loginLimiter, instanceLabel));
 
   // When the last automatic backup was taken (and, once the deploy script
   // sets it, which version is running). Shown at the bottom of the Review tab.

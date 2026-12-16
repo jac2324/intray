@@ -6,7 +6,7 @@ import { Lock, Loader2 } from 'lucide-react';
 // only comes into play if a session cookie expires while the app is already
 // open in the tab — a mutation comes back 401 and we need to re-prompt
 // without a full page reload.
-export default function LoginScreen({ onLogin }) {
+export default function LoginScreen({ onLogin, banner = null }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,6 +32,7 @@ export default function LoginScreen({ onLogin }) {
 
   return (
     <div className="gtd-app center-screen">
+      {banner}
       <div className="card" style={{ width: 320, maxWidth: '90%' }}>
         <div className="row" style={{ gap: 8, marginBottom: 4 }}>
           <Lock size={16} color="var(--indigo)" />
