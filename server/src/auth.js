@@ -126,6 +126,9 @@ function createAuthGate(authPassword) {
     if (req.path.startsWith('/api/')) {
       return res.status(401).json({ error: 'unauthorized' });
     }
+    // no-store: the service worker (and browser) must never keep this page,
+    // or it could be shown in place of the app after you log in.
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(200).type('html').send(loginPageHtml(res.locals.cspNonce || ''));
   };
 }

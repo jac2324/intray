@@ -41,6 +41,12 @@ function createApp({ db, dataDir, authPassword = '', appInfo = () => ({}), login
     next();
   });
 
+  // Live data is never stored by the browser (or the service worker).
+  app.use('/api', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+
   app.use(createAuthGate(authPassword));
   app.use('/api/auth', createAuthRouter(authPassword, loginLimiter));
 
@@ -62,9 +68,19 @@ function createApp({ db, dataDir, authPassword = '', appInfo = () => ({}), login
 
   // Serve the built frontend (client/dist, produced by `npm run build`).
   const clientDist = path.resolve(__dirname, '../../client/dist');
-  app.use(express.static(clientDist));
+  app.use(
+    express.static(clientDist, {
+      setHeaders(res, filePath) {
+        // Vite's hashed files never change: cache them for a year. The page
+        // itself must always be checked, or an update wouldn't show.
+        if (/[\\/]assets[\\/]/.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        else if (filePath.endsWith('index.html')) res.setHeader('Cache-Control', 'no-cache');
+      },
+    })
+  );
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next();
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(clientDist, 'index.html'), (err) => {
       // No built frontend (e.g. in the tests) — not an error worth a 500.
       if (err) res.status(404).end();

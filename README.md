@@ -409,7 +409,12 @@ app with no extra software:
 3. Open that address on your phone and redo "Add to Home Screen" (the old
    shortcut points at the `http://` address). As a bonus, over HTTPS the
    home-screen icon is a proper installed app and the service worker
-   (instant repeat loads) starts working too.
+   starts working too.
+
+   The service worker keeps a copy of the app's own files (never your
+   data) on the phone. It always asks the server for the page first, so an
+   update shows the next time you open the app, and only falls back to its
+   copy when the server can't be reached. It never stores the login page.
 
 This stays private to your tailnet — `serve` is not `funnel`, so it isn't
 exposed to the public internet.

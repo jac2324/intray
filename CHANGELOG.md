@@ -124,6 +124,15 @@ compatibility contract.
   database key) and every `~/intray-backup-*` folder owner-only.
 
 ### Fixed
+- **Service worker made safe for HTTPS.** It used to serve its stored
+  copy of the page first, so after an update the phone kept showing the
+  old version (or a blank page once the old files were gone), and it could
+  store the login page in place of the app. Now it asks the server for the
+  page first and uses its copy only when the server can't be reached; it
+  never stores the login page or anything marked `no-store`; it fetches a
+  new version's files and deletes old ones; and an older cache is dropped.
+  The server now marks the login page and all `/api` responses `no-store`,
+  the app page `no-cache`, and Vite's hashed files as cacheable for a year.
 - **The server now refuses bad values instead of storing them.** An action
   could be given a status like "banana" (making it vanish from every list),
   blank text, a project that doesn't exist, or an impossible due date such

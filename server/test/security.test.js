@@ -96,3 +96,23 @@ test('/api/info says whether a password is required', async (t) => {
   // Behind the password, info needs a login first.
   assert.equal((await locked.api('GET', '/api/info')).status, 401);
 });
+
+test('cache rules: the login page and data are never stored, the app page is always rechecked', async (t) => {
+  const locked = await startApp({ authPassword: 'pw' });
+  t.after(locked.close);
+  const login = await fetch(`${locked.url}/`);
+  assert.equal(login.headers.get('cache-control'), 'no-store', 'login page');
+  const denied = await fetch(`${locked.url}/api/state`);
+  assert.equal(denied.status, 401);
+  assert.equal(denied.headers.get('cache-control'), 'no-store', 'refused API call');
+
+  const open = await startApp();
+  t.after(open.close);
+  const data = await fetch(`${open.url}/api/state`);
+  assert.equal(data.status, 200);
+  assert.equal(data.headers.get('cache-control'), 'no-store', 'API data');
+  // The app page (or, with no built app in the tests, its 404) must be
+  // revalidated every time, so an update shows on the next open.
+  const page = await fetch(`${open.url}/projects`);
+  assert.equal(page.headers.get('cache-control'), 'no-cache', 'app page');
+});
