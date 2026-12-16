@@ -95,6 +95,15 @@ compatibility contract.
   still has (they stay in Next Actions).
 
 ### Security
+- **Pinned dependency versions.** The Docker image now installs with
+  `npm ci` from `package-lock.json`, so the Pi builds exactly the versions
+  that were tested instead of whatever is newest that day. Security
+  updates: Express 4.22.3 (with qs 6.16.3), body-parser 1.20.9,
+  proxy-addr 2.0.8, plus development-only tools (concurrently,
+  shell-quote, semver, source-map-js). Still reported: Vite 5's
+  development server (moderate/high). It isn't used by the Pi or included
+  in the image (only `vite build` runs), and the fix is the Vite 8 major
+  upgrade, left for a separate change.
 - **Limit on password guesses.** 10 wrong passwords from one device within
   15 minutes locks that device out for the rest of the 15 minutes (50 in
   total pauses all logins); both login screens say how long to wait.

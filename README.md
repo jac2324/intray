@@ -479,6 +479,13 @@ intact — run it after any change to `schema.sql` or the migrations in
 `db.js`. GitHub runs the same tests on every push before building the
 Docker image.
 
+**Dependency versions are pinned.** The Docker image installs with
+`npm ci`, which uses exactly the versions recorded in `package-lock.json`,
+so a rebuild on the Pi gets the same libraries the tests ran against. To
+take updates on purpose, run `npm update` (or `npm audit fix` for security
+fixes) on the PC, then `npm test`, and commit the changed
+`package-lock.json`.
+
 <br>
 
 ## Design decisions worth knowing about
