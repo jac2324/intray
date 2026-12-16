@@ -138,7 +138,14 @@ function createAuthRouter(authPassword, limiter = createLoginLimiter()) {
   const router = express.Router();
 
   router.get('/status', (req, res) => {
-    res.json({ authRequired: !!authPassword, authed: !authPassword || !!(req.session && req.session.authed) });
+    res.json({
+      authRequired: !!authPassword,
+      authed: !authPassword || !!(req.session && req.session.authed),
+      // Whether this request arrived over HTTPS (directly or via a proxy
+      // such as Tailscale Serve that says so). When true, the login cookie
+      // is marked Secure.
+      https: req.secure,
+    });
   });
 
   router.post('/login', limiter.check, (req, res) => {

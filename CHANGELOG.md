@@ -95,6 +95,10 @@ compatibility contract.
   still has (they stay in Next Actions).
 
 ### Security
+- **`BIND_ADDRESS` option (Docker).** Set `BIND_ADDRESS=127.0.0.1` in
+  `.env` to open port 3000 only to the server itself, behind Tailscale
+  Serve; unset keeps today's behaviour (every address). `/api/auth/status`
+  now also says whether the connection counts as HTTPS.
 - **Pinned dependency versions.** The Docker image now installs with
   `npm ci` from `package-lock.json`, so the Pi builds exactly the versions
   that were tested instead of whatever is newest that day. Security

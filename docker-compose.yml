@@ -9,8 +9,12 @@ services:
     restart: unless-stopped
     ports:
       # Host port is configurable via PORT in .env; container always listens
-      # on the same value internally.
-      - "${PORT:-3000}:${PORT:-3000}"
+      # on the same value internally. BIND_ADDRESS in .env picks which of
+      # the host's addresses it's reachable on: unset = every address (the
+      # whole home network and Tailscale); 127.0.0.1 = only the host itself,
+      # for use behind Tailscale Serve (see "Voice notes need HTTPS" in the
+      # README).
+      - "${BIND_ADDRESS:-0.0.0.0}:${PORT:-3000}:${PORT:-3000}"
     volumes:
       # Bind-mounts ./data on the host to /data in the container, so the
       # encrypted SQLite file survives image rebuilds and container restarts.

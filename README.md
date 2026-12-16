@@ -298,9 +298,9 @@ every device if you ever want one.
 
 **Who can reach it.** With Docker's default port mapping, port 3000 is open
 to every device on your home network as well as over Tailscale. Once you
-switch to HTTPS with Tailscale Serve (see "Voice notes need HTTPS"), the
-port can be limited to the server itself so that Tailscale is the only way
-in.
+switch to HTTPS with Tailscale Serve (see "Voice notes need HTTPS"), set
+`BIND_ADDRESS=127.0.0.1` in `.env` to limit the port to the server itself,
+so that Tailscale is the only way in.
 
 <br>
 
@@ -417,7 +417,25 @@ app with no extra software:
    copy when the server can't be reached. It never stores the login page.
 
 This stays private to your tailnet — `serve` is not `funnel`, so it isn't
-exposed to the public internet.
+exposed to the public internet. `--bg` makes it permanent: it comes back by
+itself after a reboot. `https://…/api/auth/status` should then show
+`"https":true`, meaning the login cookie is marked HTTPS-only.
+
+**Then close the plain-HTTP port (Docker).** Once the `https://` address
+works on your phone, nothing needs port 3000 from other devices any more.
+Add this line to `.env` and redeploy (`docker compose up -d`, or
+`bash scripts/deploy.sh`):
+
+```
+BIND_ADDRESS=127.0.0.1
+```
+
+Port 3000 is then only open to the server itself, where Tailscale Serve
+picks it up; the old `http://…:3000` address stops working from every
+other device. Don't do this before Serve works, or you'll lock your phone
+out (to undo it, delete the line and redeploy). Because every login now
+comes through Serve on the same machine, the wrong-password limit counts
+all your devices together.
 
 **Storage:** recordings live inside the same encrypted database file as the
 rest of your data (so they're encrypted at rest and covered by the same

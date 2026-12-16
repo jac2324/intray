@@ -116,3 +116,12 @@ test('cache rules: the login page and data are never stored, the app page is alw
   const page = await fetch(`${open.url}/projects`);
   assert.equal(page.headers.get('cache-control'), 'no-cache', 'app page');
 });
+
+test('/api/auth/status says whether the connection counts as HTTPS', async (t) => {
+  const app = await startApp({ authPassword: 'pw' });
+  t.after(app.close);
+  const plain = await (await fetch(`${app.url}/api/auth/status`)).json();
+  assert.equal(plain.https, false);
+  const proxied = await (await fetch(`${app.url}/api/auth/status`, { headers: { 'X-Forwarded-Proto': 'https' } })).json();
+  assert.equal(proxied.https, true);
+});
