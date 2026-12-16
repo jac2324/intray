@@ -94,6 +94,25 @@ compatibility contract.
   complete" now asks first, and says how many open actions the project
   still has (they stay in Next Actions).
 
+### Changed
+- **Easier to use on a phone.** Edit, delete and sub-action buttons are now
+  full-size (44 px) tap targets. Action rows put the checkbox and the text
+  on one line and the details and buttons on the next, so long text no
+  longer drops below the checkbox; long project names are shortened with
+  "…".
+- **Deletes take two taps.** Deleting an action, a Someday item or a saved
+  recording, and removing a Waiting For item, now turns the button into a
+  red "Delete?" (or "Remove?") first; a second tap does it, and it goes
+  back by itself after 4 seconds. An action with sub-actions says how many
+  will go with it.
+- **The lists refresh when you come back to the app** (or the phone comes
+  back online), so changes made on another device show up without
+  reloading.
+- **Opening the app with no connection** now shows a "Can't reach Intray"
+  screen with the capture box, instead of "Loading your system…" forever.
+  Captures wait on the device as usual, and the lists load by themselves
+  once the server can be reached.
+
 ### Security
 - **`BIND_ADDRESS` option (Docker).** Set `BIND_ADDRESS=127.0.0.1` in
   `.env` to open port 3000 only to the server itself, behind Tailscale

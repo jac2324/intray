@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
 export function LoadingScreen() {
@@ -18,6 +18,38 @@ export function EmptyState({ icon: Icon, title, children }) {
       <div className="empty-title">{title}</div>
       <p>{children}</p>
     </div>
+  );
+}
+
+// A button that needs two taps: the first turns it into a red "Delete?"
+// (or similar) button, the second does it. It goes back by itself after a
+// few seconds, so a stray tap never removes anything.
+export function ConfirmButton({ icon, ariaLabel, confirmLabel, onConfirm }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return undefined;
+    const t = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  if (armed) {
+    return (
+      <button
+        className="btn btn-confirm"
+        onClick={() => {
+          setArmed(false);
+          onConfirm();
+        }}
+        aria-label={`${confirmLabel} Tap again to confirm`}
+        autoFocus
+      >
+        {confirmLabel}
+      </button>
+    );
+  }
+  return (
+    <button className="btn btn-ghost btn-icon" onClick={() => setArmed(true)} aria-label={ariaLabel}>
+      {icon}
+    </button>
   );
 }
 

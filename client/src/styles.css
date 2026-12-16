@@ -387,7 +387,26 @@ body {
 .btn-danger { color: var(--rust); }
 .btn-danger:hover { background: var(--rust-soft); border-color: var(--rust-soft); }
 .btn-sm { padding: 6px 10px; min-height: 32px; font-size: 12px; }
-.btn-icon { padding: 6px; min-width: 32px; justify-content: center; }
+.btn-icon { padding: 6px; min-width: 44px; min-height: 44px; justify-content: center; gap: 4px; }
+/* The armed state of a two-tap delete (ConfirmButton). */
+.btn-confirm { background: var(--rust); border-color: var(--rust); color: #fff; min-height: 44px; white-space: nowrap; }
+.btn-confirm:hover { background: var(--rust); filter: brightness(0.92); }
+
+/* Action rows: checkbox + text on the first line, details and buttons on
+   the second, so long text never gets squeezed between the buttons. */
+.action-line { display: flex; align-items: flex-start; gap: 10px; }
+.action-line .checkbox-btn { flex: none; }
+.action-text { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
+.action-meta { display: flex; align-items: center; gap: 8px; margin: 2px -8px -8px 32px; }
+.action-chips { flex: 1; min-width: 0; gap: 6px; }
+.action-chips .chip:not(.due) { display: inline-block; }
+.action-chips .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.action-tools { flex: none; gap: 0; margin-left: auto; }
+.sub-count { font-family: var(--font-mono); font-size: 11px; }
+
+/* Someday and Waiting For rows: text takes the room, buttons stay whole. */
+.row-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.row-tools { flex: none; gap: 4px; }
 
 .empty-state { text-align: center; padding: 40px 20px; color: var(--ink-soft); }
 .empty-state svg { opacity: 0.35; margin-bottom: 10px; }
@@ -472,3 +491,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-
   .tab-badge.pulse, .spin, .rec-dot { animation: none !important; }
   .btn, .capture-btn, .capture-mic, .checkbox-btn, .tab-btn { transition: none !important; }
 }
+
+/* Shown when the app is opened with no connection. */
+.offline-card { margin-top: 0; }
+.offline-card p { font-size: 13px; color: var(--ink-soft); margin: 8px 0 12px; line-height: 1.5; }

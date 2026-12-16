@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { WifiOff } from 'lucide-react';
 import { useGtdData } from './hooks/useGtdData.js';
 import CaptureBar from './components/CaptureBar.jsx';
 import TabNav from './components/TabNav.jsx';
@@ -38,6 +39,32 @@ export default function App() {
 
   if (gtd.loading) return <LoadingScreen />;
   if (!gtd.authed) return <LoginScreen onLogin={gtd.login} />;
+  if (!gtd.data && gtd.offline) {
+    // Opened with no connection: you can still capture (it waits on this
+    // device); the lists load as soon as the server can be reached.
+    return (
+      <div className="gtd-app">
+        <header className="gtd-header">
+          <h1 className="gtd-title">Intray</h1>
+        </header>
+        <CaptureBar onCapture={handleCapture} onVoiceNote={handleVoiceNote} pendingVoiceCount={gtd.pendingVoice.length} />
+        <main className="gtd-main">
+        <div className="card offline-card" role="status">
+          <div className="row" style={{ gap: 8 }}>
+            <WifiOff size={16} color="var(--rust)" />
+            <strong>Can't reach Intray right now</strong>
+          </div>
+          <p>
+            Anything you capture above is kept on this phone and sent as soon as the connection is back. Your lists will
+            appear then.
+          </p>
+          <button className="btn btn-sm" onClick={gtd.reload}>Try again</button>
+        </div>
+        </main>
+        <ErrorToast message={gtd.error} />
+      </div>
+    );
+  }
   if (!gtd.data) return <LoadingScreen />;
 
   const { data } = gtd;

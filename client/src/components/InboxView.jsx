@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowRight, Check, Trash2, Lightbulb, Inbox, Mic, ChevronDown, ChevronRight } from 'lucide-react';
 import ContextPicker from './ContextPicker.jsx';
 import VoicePlayer from './VoicePlayer.jsx';
-import { EmptyState, fmtDate } from './Shared.jsx';
+import { EmptyState, fmtDate, ConfirmButton } from './Shared.jsx';
 
 // The GTD clarify flow, one step at a time:
 //   actionable? -> no: trash / someday
@@ -272,15 +272,7 @@ function SavedRecordings({ recordings, onDelete }) {
                   <span style={{ fontSize: 11, color: 'var(--ink-faint)' }}>Recorded {fmtDate(r.createdAt)}</span>
                 </div>
               </div>
-              <button
-                className="btn btn-ghost btn-sm btn-icon"
-                aria-label="Delete recording"
-                onClick={() => {
-                  if (window.confirm('Delete this recording? This can’t be undone.')) onDelete(r.id);
-                }}
-              >
-                <Trash2 size={13} />
-              </button>
+              <ConfirmButton icon={<Trash2 size={16} />} ariaLabel="Delete recording" confirmLabel="Delete?" onConfirm={() => onDelete(r.id)} />
             </div>
           ))
         ))}

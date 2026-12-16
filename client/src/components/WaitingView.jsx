@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Clock, Check, Plus } from 'lucide-react';
 import ContextPicker from './ContextPicker.jsx';
-import { EmptyState, fmtDate } from './Shared.jsx';
+import { EmptyState, fmtDate, ConfirmButton } from './Shared.jsx';
 
 function ConvertWaitingForm({ item, contexts, projects, onConvert, onCancel, onAddContext }) {
   const [text, setText] = useState(item.text);
@@ -32,13 +32,13 @@ function WaitingRow({ item, contexts, projects, onDone, onConvertToAction, onAdd
   return (
     <div className="card">
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <div>
+        <div className="row-text">
           <div>{item.text}</div>
           <div style={{ fontSize: 12, color: 'var(--ink-soft)', marginTop: 2 }}>Waiting on <strong>{item.who}</strong> · since {fmtDate(item.createdAt)}</div>
         </div>
-        <div className="row">
+        <div className="row row-tools">
           <button className="btn btn-sm" onClick={() => setConverting((c) => !c)}>Heard back</button>
-          <button className="btn btn-ghost btn-sm btn-icon" onClick={() => onDone(item.id)} aria-label="Resolve"><Check size={13} /></button>
+          <ConfirmButton icon={<Check size={16} />} ariaLabel="Done, remove from list" confirmLabel="Remove?" onConfirm={() => onDone(item.id)} />
         </div>
       </div>
       {converting && (

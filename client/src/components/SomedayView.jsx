@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Lightbulb, Trash2, Plus } from 'lucide-react';
-import { EmptyState } from './Shared.jsx';
+import { EmptyState, ConfirmButton } from './Shared.jsx';
 
 function ActivateForm({ item, onActivate, onCancel }) {
   const [outcome, setOutcome] = useState('');
@@ -21,10 +21,10 @@ function SomedayRow({ item, onActivate, onDelete }) {
   return (
     <div className="card">
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span>{item.text}</span>
-        <div className="row">
+        <span className="row-text">{item.text}</span>
+        <div className="row row-tools">
           <button className="btn btn-sm" onClick={() => setActivating((a) => !a)}>Activate</button>
-          <button className="btn btn-ghost btn-sm btn-icon" onClick={() => onDelete(item.id)} aria-label="Delete"><Trash2 size={13} /></button>
+          <ConfirmButton icon={<Trash2 size={16} />} ariaLabel="Delete" confirmLabel="Delete?" onConfirm={() => onDelete(item.id)} />
         </div>
       </div>
       {activating && (

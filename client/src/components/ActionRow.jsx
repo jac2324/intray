@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Trash2, Pencil, ChevronDown, ChevronRight, Plus, StickyNote, CalendarDays } from 'lucide-react';
 import ContextPicker from './ContextPicker.jsx';
 import { getChildren, countDescendants } from '../utils/actionTree.js';
-import { fmtDueDate, isOverdue } from './Shared.jsx';
+import { fmtDueDate, isOverdue, ConfirmButton } from './Shared.jsx';
 
 const INDENT_PER_LEVEL = 16; // px
 
@@ -103,16 +103,7 @@ export default function ActionRow({
     setEditing(false);
   };
 
-  const handleDelete = () => {
-    const descendantCount = countDescendants(allActions, action.id);
-    if (descendantCount > 0) {
-      const ok = window.confirm(
-        `Delete "${action.text}"? This will also delete its ${descendantCount} sub-action${descendantCount !== 1 ? 's' : ''} — this can't be undone.`
-      );
-      if (!ok) return;
-    }
-    onDelete(action.id);
-  };
+  const descendantCount = countDescendants(allActions, action.id);
 
   if (editing) {
     return (
@@ -179,18 +170,18 @@ export default function ActionRow({
             under: {crumb} <span style={{ color: 'var(--sage)' }}>(done)</span>
           </div>
         )}
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <div className="row row-wrap" style={{ minWidth: 0, rowGap: 4 }}>
-            <button
-              className="btn btn-ghost btn-sm btn-icon"
-              onClick={() => setExpanded((e) => !e)}
-              aria-label={expanded ? 'Collapse sub-actions' : 'Expand sub-actions'}
-            >
-              {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-            </button>
-            <button className="checkbox-btn" onClick={() => onComplete(action.id)} aria-label="Complete action" />
-            <span>{action.text}</span>
-            {hasNotes && <StickyNote size={12} color="var(--amber)" aria-label="Has notes" />}
+        {/* Line 1: checkbox and the full-width text. Line 2: details on the
+            left, buttons on the right. On a phone this keeps the text next
+            to its checkbox instead of squeezed between four buttons. */}
+        <div className="action-line">
+          <button className="checkbox-btn" onClick={() => onComplete(action.id)} aria-label="Complete action" />
+          <span className="action-text">
+            {action.text}
+            {hasNotes && <StickyNote size={13} color="var(--amber)" aria-label="Has notes" style={{ marginLeft: 6, verticalAlign: '-2px' }} />}
+          </span>
+        </div>
+        <div className="action-meta">
+          <div className="row row-wrap action-chips">
             {action.dueDate && (
               <span className={`chip due${overdue ? ' overdue' : ''}`}>
                 <CalendarDays size={11} /> {fmtDueDate(action.dueDate)}
@@ -198,17 +189,26 @@ export default function ActionRow({
             )}
             {hideProjectPicker && action.context && <span className="chip">{action.context}</span>}
             {!hideProjectPicker && action.projectId && <span className="chip project">{projectName(action.projectId)}</span>}
-            {openChildren.length > 0 && (
-              <span className="chip" style={{ fontFamily: 'var(--font-mono)' }}>{openChildren.length} sub</span>
-            )}
           </div>
-          <div className="row">
-            <button className="btn btn-ghost btn-sm btn-icon" onClick={startEdit} aria-label="Edit action">
-              <Pencil size={13} />
+          <div className="row action-tools">
+            <button
+              className="btn btn-ghost btn-icon"
+              onClick={() => setExpanded((e) => !e)}
+              aria-expanded={expanded}
+              aria-label={`${expanded ? 'Hide' : 'Show'} sub-actions${openChildren.length ? ` (${openChildren.length} open)` : ''}`}
+            >
+              {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              {openChildren.length > 0 && <span className="sub-count">{openChildren.length} sub</span>}
             </button>
-            <button className="btn btn-ghost btn-sm btn-icon" onClick={handleDelete} aria-label="Delete action">
-              <Trash2 size={13} />
+            <button className="btn btn-ghost btn-icon" onClick={startEdit} aria-label="Edit action">
+              <Pencil size={16} />
             </button>
+            <ConfirmButton
+              icon={<Trash2 size={16} />}
+              ariaLabel="Delete action"
+              confirmLabel={descendantCount > 0 ? `Delete with ${descendantCount} sub?` : 'Delete?'}
+              onConfirm={() => onDelete(action.id)}
+            />
           </div>
         </div>
 

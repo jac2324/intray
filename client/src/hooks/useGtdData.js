@@ -26,7 +26,17 @@ export function useGtdData() {
   const [error, setError] = useState(null);
   const [authRequired, setAuthRequired] = useState(false);
   const [authed, setAuthed] = useState(true);
+  // True when the app was opened but the server couldn't be reached, so
+  // there is no data to show yet. App then shows a capture-only screen.
+  const [offline, setOffline] = useState(false);
   const errorTimer = useRef(null);
+  // Bumped whenever a change you made returns fresh data, so a background
+  // refresh that started earlier can't put older data back on screen.
+  const stateSeq = useRef(0);
+  const applyState = useCallback((state) => {
+    stateSeq.current += 1;
+    setData(state);
+  }, []);
 
   const flashError = useCallback((message) => {
     setError(message);
@@ -44,27 +54,47 @@ export function useGtdData() {
         return;
       }
       const state = await api.getState();
-      setData(state);
+      applyState(state);
+      setOffline(false);
     } catch (e) {
       if (e.status === 401) {
         setAuthed(false);
       } else {
-        flashError("Couldn't reach the server. Is it running?");
+        // No connection (or the server is down). Show the capture-only
+        // screen with whatever is already queued on this device; load()
+        // is retried until it works.
+        setOffline(true);
+        listPending()
+          .then((queued) => setPendingVoice(queued.map(pendingMeta)))
+          .catch(() => {});
       }
     } finally {
       setLoading(false);
     }
-  }, [flashError]);
+  }, [applyState]);
 
   useEffect(() => {
     load();
   }, [load]);
 
+  // Quietly fetch the latest data (e.g. when you come back to the app after
+  // changing things on another device). Errors are ignored: the lists you
+  // already have stay on screen, and the next refresh tries again.
+  const refresh = useCallback(async () => {
+    const seq = stateSeq.current;
+    try {
+      const state = await api.getState();
+      if (stateSeq.current === seq) setData(state);
+    } catch (e) {
+      if (e.status === 401) setAuthed(false);
+    }
+  }, []);
+
   const mutate = useCallback(
     async (fn) => {
       try {
         const result = await fn();
-        if (result && result.state) setData(result.state);
+        if (result && result.state) applyState(result.state);
         return result;
       } catch (e) {
         if (e.status === 401) {
@@ -75,7 +105,7 @@ export function useGtdData() {
         throw e;
       }
     },
-    [flashError]
+    [flashError, applyState]
   );
 
   // --- captures (typed and voice) -----------------------------------------
@@ -111,7 +141,7 @@ export function useGtdData() {
             await removePending(rec.clientId);
             // New state first, then drop the "waiting to sync" placeholder,
             // so the note never blinks out of the Inbox between the two.
-            if (result && result.state) setData(result.state);
+            if (result && result.state) applyState(result.state);
             dropPending(rec.clientId);
           } catch (e) {
             if (e.status === 401) {
@@ -135,7 +165,7 @@ export function useGtdData() {
     } finally {
       flushing.current = false;
     }
-  }, [dropPending, flashError]);
+  }, [dropPending, flashError, applyState]);
 
   // Typed capture: must feel instant. It shows in the Inbox at once (from
   // the queue) and uploads straight away when the server is reachable.
@@ -165,9 +195,17 @@ export function useGtdData() {
   useEffect(() => {
     if (!authed || !loaded) return undefined;
     flushVoice();
-    const onOnline = () => flushVoice();
+    // Coming back to the app (or back online): send anything queued, and
+    // fetch the latest lists, which may have changed on another device.
+    const onOnline = () => {
+      flushVoice();
+      refresh();
+    };
     const onVisible = () => {
-      if (document.visibilityState === 'visible') flushVoice();
+      if (document.visibilityState === 'visible') {
+        flushVoice();
+        refresh();
+      }
     };
     window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisible);
@@ -175,7 +213,26 @@ export function useGtdData() {
       window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [authed, loaded, flushVoice]);
+  }, [authed, loaded, flushVoice, refresh]);
+
+  // Opened with no connection: keep trying to load, every 20 seconds and
+  // whenever the phone comes back online or the app comes to the front.
+  const waitingForServer = offline && !loaded;
+  useEffect(() => {
+    if (!waitingForServer) return undefined;
+    const retry = () => load();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    const t = setInterval(retry, VOICE_RETRY_MS);
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [waitingForServer, load]);
 
   const hasPendingVoice = pendingVoice.length > 0;
   useEffect(() => {
@@ -202,6 +259,7 @@ export function useGtdData() {
     error,
     authRequired,
     authed,
+    offline,
     login,
     logout,
     reload: load,
